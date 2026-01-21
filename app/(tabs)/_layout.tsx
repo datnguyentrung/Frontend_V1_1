@@ -17,30 +17,57 @@ export default function TabLayout() {
         tabBarButton: HapticTab,
       }}
     >
+      {/* Tab Trang chủ */}
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: "Trang chủ",
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="house.fill" color={color} />
           ),
         }}
       />
+
+      {/* Tab Lịch học */}
       <Tabs.Screen
-        name="explore"
+        name="schedule"
         options={{
-          title: "Explore",
+          title: "Lịch",
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="paperplane.fill" color={color} />
+            <IconSymbol size={28} name="calendar" color={color} />
           ),
         }}
       />
+
+      {/* Tab Điểm danh */}
+      <Tabs.Screen
+        name="attendance"
+        options={{
+          title: "Điểm danh",
+          tabBarIcon: ({ color }) => (
+            <IconSymbol size={28} name="checkmark.circle" color={color} />
+          ),
+        }}
+      />
+
+      {/* Tab Tiện ích */}
       <Tabs.Screen
         name="utilities"
         options={{
-          title: "Utilities",
+          title: "Tiện ích",
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="hammer.fill" color={color} />
+          ),
+        }}
+      />
+
+      {/* Tab Cá nhân */}
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: "Cá nhân",
+          tabBarIcon: ({ color }) => (
+            <IconSymbol size={28} name="person.fill" color={color} />
           ),
         }}
       />
