@@ -1,0 +1,343 @@
+import { StudentAttendanceRow } from "@/components/feature/StudentAttendanceRow";
+import { Student, getStudentsByClassId, scheduleData } from "@/data/mockData";
+import { ArrowLeft, CheckCircle2, Save, Users } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+
+interface AttendanceDetailProps {
+  classId: string;
+  onBack: () => void;
+}
+
+export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
+  const schedule = scheduleData.find((s) => s.id === classId);
+  const [students, setStudents] = useState<Student[]>([]);
+
+  useEffect(() => {
+    const classStudents = getStudentsByClassId(classId);
+    setStudents(classStudents);
+  }, [classId]);
+
+  if (!schedule) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>Không tìm thấy lớp học</Text>
+      </View>
+    );
+  }
+
+  const handleStudentUpdate = (
+    studentId: string,
+    updates: Partial<Student>,
+  ) => {
+    setStudents((prev) =>
+      prev.map((student) =>
+        student.id === studentId ? { ...student, ...updates } : student,
+      ),
+    );
+  };
+
+  const handleMarkAllPresent = () => {
+    setStudents((prev) =>
+      prev.map((student) => ({
+        ...student,
+        attendance: "present",
+      })),
+    );
+    Alert.alert(
+      "Đã đánh dấu tất cả học viên có mặt",
+      "Bạn có thể chỉnh sửa từng học viên vắng hoặc muộn",
+    );
+  };
+
+  const handleSave = () => {
+    Alert.alert(
+      "Đã lưu điểm danh thành công!",
+      `Lớp ${schedule.level} - ${schedule.time}`,
+    );
+  };
+
+  const attendedCount = students.filter(
+    (s) => s.attendance === "present",
+  ).length;
+  const lateCount = students.filter((s) => s.attendance === "late").length;
+  const absentCount = students.filter((s) => s.attendance === "absent").length;
+  const pendingCount = students.filter(
+    (s) => s.attendance === "pending",
+  ).length;
+
+  return (
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerContent}>
+          <TouchableOpacity
+            onPress={onBack}
+            style={styles.backButton}
+            activeOpacity={0.7}
+          >
+            <ArrowLeft color="white" size={20} />
+            <Text style={styles.backText}>Quay lại</Text>
+          </TouchableOpacity>
+
+          <View style={styles.headerInfo}>
+            <View style={styles.headerRow}>
+              <Text style={styles.headerTitle}>{schedule.level}</Text>
+              <View style={styles.branchBadge}>
+                <Text style={styles.branchBadgeText}>{schedule.branchId}</Text>
+              </View>
+            </View>
+            <Text style={styles.scheduleTime}>{schedule.time}</Text>
+
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <View
+                  style={[styles.statDot, { backgroundColor: "#10B981" }]}
+                />
+                <Text style={styles.statText}>{attendedCount}</Text>
+              </View>
+              <View style={styles.statItem}>
+                <View
+                  style={[styles.statDot, { backgroundColor: "#EAB308" }]}
+                />
+                <Text style={styles.statText}>{lateCount}</Text>
+              </View>
+              <View style={styles.statItem}>
+                <View
+                  style={[styles.statDot, { backgroundColor: "#EF4444" }]}
+                />
+                <Text style={styles.statText}>{absentCount}</Text>
+              </View>
+              <View style={[styles.statItem, { opacity: 0.6 }]}>
+                <Users color="white" size={12} />
+                <Text style={styles.statText}>{students.length}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Quick Actions */}
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            onPress={handleMarkAllPresent}
+            style={styles.actionButtonPrimary}
+            activeOpacity={0.8}
+          >
+            <CheckCircle2 color="#DC2626" size={16} />
+            <Text style={styles.actionTextPrimary}>Điểm danh tất cả</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleSave}
+            style={styles.actionButtonSecondary}
+            activeOpacity={0.8}
+          >
+            <Save color="white" size={16} />
+            <Text style={styles.actionTextSecondary}>Lưu</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Student List */}
+      <ScrollView style={styles.studentListContainer}>
+        <View style={styles.studentListContent}>
+          {students.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Users color="#D1D5DB" size={64} />
+              <Text style={styles.emptyText}>Chưa có học viên trong lớp</Text>
+            </View>
+          ) : (
+            <View style={styles.studentListInner}>
+              <View style={styles.studentListHeader}>
+                <View style={styles.studentListHeaderContent}>
+                  <Text style={styles.studentListHeaderTitle}>
+                    Danh sách học viên
+                  </Text>
+                  <Text style={styles.studentListHeaderCount}>
+                    {students.length - pendingCount}/{students.length}
+                  </Text>
+                </View>
+              </View>
+
+              {students.map((student) => (
+                <StudentAttendanceRow
+                  key={student.id}
+                  student={student}
+                  onUpdate={handleStudentUpdate}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingBottom: 80,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  errorText: {
+    color: "#6B7280",
+  },
+  header: {
+    backgroundColor: "#DC2626",
+  },
+  headerContent: {
+    padding: 16,
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 16,
+  },
+  backText: {
+    color: "white",
+    fontWeight: "500",
+  },
+  headerInfo: {
+    gap: 8,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  headerTitle: {
+    color: "white",
+    fontSize: 20,
+    fontWeight: "bold",
+  },
+  branchBadge: {
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  branchBadgeText: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  scheduleTime: {
+    color: "white",
+    fontSize: 14,
+    opacity: 0.9,
+  },
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginTop: 12,
+  },
+  statItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  statDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statText: {
+    color: "white",
+    fontSize: 14,
+  },
+  quickActions: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  actionButtonPrimary: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "white",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    gap: 8,
+  },
+  actionTextPrimary: {
+    color: "#DC2626",
+    fontWeight: "500",
+    fontSize: 14,
+  },
+  actionButtonSecondary: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    gap: 8,
+  },
+  actionTextSecondary: {
+    color: "white",
+    fontWeight: "500",
+    fontSize: 14,
+  },
+  studentListContainer: {
+    flex: 1,
+    backgroundColor: "#F9FAFB",
+  },
+  studentListContent: {
+    maxWidth: 500,
+    width: "100%",
+    alignSelf: "center",
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: 48,
+    gap: 12,
+  },
+  emptyText: {
+    color: "#6B7280",
+  },
+  studentListInner: {
+    backgroundColor: "white",
+  },
+  studentListHeader: {
+    backgroundColor: "#F3F4F6",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5E7EB",
+  },
+  studentListHeaderContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  studentListHeaderTitle: {
+    fontWeight: "500",
+    color: "#374151",
+    fontSize: 14,
+  },
+  studentListHeaderCount: {
+    color: "#6B7280",
+    fontSize: 14,
+  },
+});
