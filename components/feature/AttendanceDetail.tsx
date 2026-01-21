@@ -1,15 +1,9 @@
 import { StudentAttendanceRow } from "@/components/feature/StudentAttendanceRow";
 import { Student, getStudentsByClassId, scheduleData } from "@/data/mockData";
+import ParallaxScrollView from "@components/parallax-scroll-view";
 import { ArrowLeft, CheckCircle2, Save, Users } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface AttendanceDetailProps {
   classId: string;
@@ -73,109 +67,110 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
     (s) => s.attendance === "pending",
   ).length;
 
-  return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <TouchableOpacity
-            onPress={onBack}
-            style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <ArrowLeft color="white" size={20} />
-            <Text style={styles.backText}>Quay lại</Text>
-          </TouchableOpacity>
+  const renderHeader = () => (
+    <View style={styles.header}>
+      <View style={styles.headerContent}>
+        <TouchableOpacity
+          onPress={onBack}
+          style={styles.backButton}
+          activeOpacity={0.7}
+        >
+          <ArrowLeft color="white" size={20} />
+          <Text style={styles.backText}>Quay lại</Text>
+        </TouchableOpacity>
 
-          <View style={styles.headerInfo}>
-            <View style={styles.headerRow}>
-              <Text style={styles.headerTitle}>{schedule.level}</Text>
-              <View style={styles.branchBadge}>
-                <Text style={styles.branchBadgeText}>{schedule.branchId}</Text>
-              </View>
+        <View style={styles.headerInfo}>
+          <View style={styles.headerRow}>
+            <Text style={styles.headerTitle}>{schedule.level}</Text>
+            <View style={styles.branchBadge}>
+              <Text style={styles.branchBadgeText}>{schedule.branchId}</Text>
             </View>
-            <Text style={styles.scheduleTime}>{schedule.time}</Text>
+          </View>
+          <Text style={styles.scheduleTime}>{schedule.time}</Text>
 
-            <View style={styles.statsRow}>
-              <View style={styles.statItem}>
-                <View
-                  style={[styles.statDot, { backgroundColor: "#10B981" }]}
-                />
-                <Text style={styles.statText}>{attendedCount}</Text>
-              </View>
-              <View style={styles.statItem}>
-                <View
-                  style={[styles.statDot, { backgroundColor: "#EAB308" }]}
-                />
-                <Text style={styles.statText}>{lateCount}</Text>
-              </View>
-              <View style={styles.statItem}>
-                <View
-                  style={[styles.statDot, { backgroundColor: "#EF4444" }]}
-                />
-                <Text style={styles.statText}>{absentCount}</Text>
-              </View>
-              <View style={[styles.statItem, { opacity: 0.6 }]}>
-                <Users color="white" size={12} />
-                <Text style={styles.statText}>{students.length}</Text>
-              </View>
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <View style={[styles.statDot, { backgroundColor: "#10B981" }]} />
+              <Text style={styles.statText}>{attendedCount}</Text>
+            </View>
+            <View style={styles.statItem}>
+              <View style={[styles.statDot, { backgroundColor: "#EAB308" }]} />
+              <Text style={styles.statText}>{lateCount}</Text>
+            </View>
+            <View style={styles.statItem}>
+              <View style={[styles.statDot, { backgroundColor: "#EF4444" }]} />
+              <Text style={styles.statText}>{absentCount}</Text>
+            </View>
+            <View style={[styles.statItem, { opacity: 0.6 }]}>
+              <Users color="white" size={12} />
+              <Text style={styles.statText}>{students.length}</Text>
             </View>
           </View>
         </View>
-
-        {/* Quick Actions */}
-        <View style={styles.quickActions}>
-          <TouchableOpacity
-            onPress={handleMarkAllPresent}
-            style={styles.actionButtonPrimary}
-            activeOpacity={0.8}
-          >
-            <CheckCircle2 color="#DC2626" size={16} />
-            <Text style={styles.actionTextPrimary}>Điểm danh tất cả</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleSave}
-            style={styles.actionButtonSecondary}
-            activeOpacity={0.8}
-          >
-            <Save color="white" size={16} />
-            <Text style={styles.actionTextSecondary}>Lưu</Text>
-          </TouchableOpacity>
-        </View>
       </View>
 
-      {/* Student List */}
-      <ScrollView style={styles.studentListContainer}>
-        <View style={styles.studentListContent}>
-          {students.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Users color="#D1D5DB" size={64} />
-              <Text style={styles.emptyText}>Chưa có học viên trong lớp</Text>
-            </View>
-          ) : (
-            <View style={styles.studentListInner}>
-              <View style={styles.studentListHeader}>
-                <View style={styles.studentListHeaderContent}>
-                  <Text style={styles.studentListHeaderTitle}>
-                    Danh sách học viên
-                  </Text>
-                  <Text style={styles.studentListHeaderCount}>
-                    {students.length - pendingCount}/{students.length}
-                  </Text>
-                </View>
-              </View>
+      {/* Quick Actions */}
+      <View style={styles.quickActions}>
+        <TouchableOpacity
+          onPress={handleMarkAllPresent}
+          style={styles.actionButtonPrimary}
+          activeOpacity={0.8}
+        >
+          <CheckCircle2 color="#DC2626" size={16} />
+          <Text style={styles.actionTextPrimary}>Điểm danh tất cả</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={handleSave}
+          style={styles.actionButtonSecondary}
+          activeOpacity={0.8}
+        >
+          <Save color="white" size={16} />
+          <Text style={styles.actionTextSecondary}>Lưu</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
 
-              {students.map((student) => (
-                <StudentAttendanceRow
-                  key={student.id}
-                  student={student}
-                  onUpdate={handleStudentUpdate}
-                />
-              ))}
-            </View>
-          )}
+  return (
+    <View style={styles.container}>
+      {/* Header */}
+      <ParallaxScrollView
+        headerBackgroundColor={{ light: "#DC2626", dark: "#B91C1C" }}
+        headerImage={renderHeader()}
+      >
+        {/* Student List */}
+        <View style={styles.studentListContainer}>
+          <View style={styles.studentListContent}>
+            {students.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Users color="#D1D5DB" size={64} />
+                <Text style={styles.emptyText}>Chưa có học viên trong lớp</Text>
+              </View>
+            ) : (
+              <View style={styles.studentListInner}>
+                <View style={styles.studentListHeader}>
+                  <View style={styles.studentListHeaderContent}>
+                    <Text style={styles.studentListHeaderTitle}>
+                      Danh sách học viên
+                    </Text>
+                    <Text style={styles.studentListHeaderCount}>
+                      {students.length - pendingCount}/{students.length}
+                    </Text>
+                  </View>
+                </View>
+
+                {students.map((student) => (
+                  <StudentAttendanceRow
+                    key={student.id}
+                    student={student}
+                    onUpdate={handleStudentUpdate}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
         </View>
-      </ScrollView>
+      </ParallaxScrollView>
     </View>
   );
 }
@@ -183,7 +178,7 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingBottom: 80,
+    // paddingBottom: 80,
   },
   errorContainer: {
     flex: 1,
@@ -195,6 +190,7 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: "#DC2626",
+    paddingTop: 40,
   },
   headerContent: {
     padding: 16,

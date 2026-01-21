@@ -48,9 +48,7 @@ export function StudentAttendanceRow({
         </View>
 
         <View style={styles.nameContainer}>
-          <Text style={styles.name} numberOfLines={1}>
-            {student.name}
-          </Text>
+          <Text style={styles.name}>{student.name}</Text>
           {student.note && (
             <Text style={styles.note} numberOfLines={1}>
               {student.note}
@@ -271,6 +269,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: "#111827",
     fontSize: 14,
+    flexWrap: "wrap",
   },
   note: {
     fontSize: 12,
@@ -280,6 +279,7 @@ const styles = StyleSheet.create({
   buttonsContainer: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 0,
   },
   buttonGroup: {
     flexDirection: "row",
