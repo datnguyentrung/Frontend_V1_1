@@ -23,7 +23,7 @@ export default function HomeScreen() {
       useNativeDriver: true,
     }).start();
 
-    // Fade out sau 2 giây
+    // Fade out sau 5 giây
     const timer = setTimeout(() => {
       Animated.timing(fadeAnim, {
         toValue: 0,
@@ -32,7 +32,7 @@ export default function HomeScreen() {
       }).start(() => {
         setShowToast(false);
       });
-    }, 2000);
+    }, 5000);
 
     return () => clearTimeout(timer);
   }, []);

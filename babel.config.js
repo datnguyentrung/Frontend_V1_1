@@ -1,7 +1,7 @@
 module.exports = function (api) {
   api.cache(true);
   return {
-    presets: ["babel-preset-expo"], // nếu không dùng Expo thì thay bằng 'module:metro-react-native-babel-preset'
+    presets: ["babel-preset-expo"],
     plugins: [
       [
         "module-resolver",
@@ -19,14 +19,8 @@ module.exports = function (api) {
           },
         },
       ],
-      "react-native-reanimated/plugin", // <-- thay đổi để sử dụng reanimated plugin
-      // [
-      //   "module:react-native-dotenv",
-      //   {
-      //     moduleName: "@env",
-      //     path: ".env", // 👈 chỉ rõ file .env nằm ở root (cùng cấp babel.config.js và package.json)
-      //   },
-      // ],
+      // 👇 QUAN TRỌNG: Reanimated plugin PHẢI LUÔN NẰM CUỐI CÙNG trong danh sách plugins
+      "react-native-reanimated/plugin",
     ],
   };
 };
