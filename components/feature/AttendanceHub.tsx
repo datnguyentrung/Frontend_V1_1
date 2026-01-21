@@ -29,7 +29,9 @@ export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
           <View style={styles.headerContent}>
             <View style={styles.headerTop}>
               <Text style={styles.title}>Điểm danh hôm nay</Text>
-              <Badge className="bg-red-600">{todayClasses.length} lớp</Badge>
+              <Badge variant="destructive">
+                <Text style={styles.badgeText}>{todayClasses.length} lớp</Text>
+              </Badge>
             </View>
             <View style={styles.dateRow}>
               <Calendar width={16} height={16} color="#6B7280" />
@@ -227,5 +229,10 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 12,
     color: "#6B7280",
+  },
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });
