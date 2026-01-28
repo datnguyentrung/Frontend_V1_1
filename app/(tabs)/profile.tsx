@@ -1,7 +1,10 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { logoutUser, selectUser } from "@/store/slices/authSlice";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import {
   Award,
   ChevronRight,
@@ -12,6 +15,7 @@ import {
 } from "lucide-react-native";
 import React from "react";
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -45,6 +49,31 @@ const settingsItems = [
 ];
 
 export default function ProfileScreen() {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const user = useAppSelector(selectUser);
+
+  const handleLogout = () => {
+    Alert.alert("Xác nhận đăng xuất", "Bạn có chắc chắn muốn đăng xuất?", [
+      {
+        text: "Hủy",
+        style: "cancel",
+      },
+      {
+        text: "Đăng xuất",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await dispatch(logoutUser()).unwrap();
+            router.replace("/login");
+          } catch (error) {
+            console.error("Logout error:", error);
+          }
+        },
+      },
+    ]);
+  };
+
   return (
     <ScrollView
       style={styles.container}
@@ -124,7 +153,11 @@ export default function ProfileScreen() {
 
         {/* Logout Button */}
         <View style={styles.logoutContainer}>
-          <TouchableOpacity style={styles.logoutButton} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.logoutButton}
+            activeOpacity={0.7}
+            onPress={handleLogout}
+          >
             <LogOut size={20} color="#dc2626" />
             <Text style={styles.logoutText}>Đăng xuất</Text>
           </TouchableOpacity>

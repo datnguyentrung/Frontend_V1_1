@@ -1,9 +1,10 @@
-import { Schedule } from "@/data/mockData";
 import { Clock, Home, MapPin, Trees } from "lucide-react-native";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Response } from "../../types/Operation/CoachAssignmentType";
+import { formatTimeHM } from "../../utils/format";
 
 interface ClassCardProps {
-  schedule: Schedule;
+  schedule: Response;
   onClick?: () => void;
   showStats?: boolean;
 }
@@ -22,8 +23,9 @@ export function ClassCard({
   onClick,
   showStats = false,
 }: ClassCardProps) {
-  const LocationIcon = schedule.location === "INDOOR" ? Home : Trees;
-  const colors = levelColors[schedule.level] || {
+  const LocationIcon =
+    schedule.classSchedule.scheduleLocation === "Trong nhà" ? Home : Trees;
+  const colors = levelColors[schedule.classSchedule.scheduleLevel] || {
     bg: "#F3F4F6",
     text: "#374151",
   };
@@ -34,26 +36,30 @@ export function ClassCard({
         <View style={styles.flex1}>
           <View style={styles.timeRow}>
             <Clock color="#DC2626" size={20} />
-            <Text style={styles.time}>{schedule.time}</Text>
+            <Text style={styles.time}>{schedule.classSchedule.weekday}</Text>
           </View>
 
           <View style={styles.infoRow}>
             <View style={styles.infoItem}>
               <LocationIcon color="#6B7280" size={16} />
               <Text style={styles.infoText}>
-                {schedule.location === "INDOOR" ? "Trong nhà" : "Ngoài trời"}
+                {schedule.classSchedule.scheduleLocation === "Trong nhà"
+                  ? "Trong nhà"
+                  : "Ngoài trời"}
               </Text>
             </View>
             <View style={styles.infoItem}>
               <MapPin color="#DC2626" size={16} />
-              <Text style={styles.infoTextBold}>{schedule.branchId}</Text>
+              <Text style={styles.infoTextBold}>
+                {schedule.classSchedule.branchName}
+              </Text>
             </View>
           </View>
         </View>
 
         <View style={[styles.levelBadge, { backgroundColor: colors.bg }]}>
           <Text style={[styles.levelText, { color: colors.text }]}>
-            {schedule.level}
+            {schedule.classSchedule.scheduleLevel}
           </Text>
         </View>
       </View>
@@ -62,27 +68,31 @@ export function ClassCard({
         <View style={styles.leftInfo}>
           <View style={styles.shiftBadge}>
             <Text style={styles.shiftText}>
-              {schedule.shift === "CA_1" ? "Ca 1" : "Ca 2"}
+              Ca {schedule.classSchedule.scheduleId.charAt(4)}
             </Text>
           </View>
-          <Text style={styles.weekday}>{schedule.weekday}</Text>
+          <Text style={styles.weekday}>{schedule.classSchedule.weekday}</Text>
         </View>
 
         {showStats && (
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <View style={[styles.dot, { backgroundColor: "#10B981" }]} />
-              <Text style={styles.statText}>{schedule.attended}</Text>
+              <Text style={styles.statText}>
+                {formatTimeHM(schedule.classSchedule.startTime)}
+              </Text>
             </View>
             <View style={styles.statItem}>
               <View style={[styles.dot, { backgroundColor: "#EAB308" }]} />
-              <Text style={styles.statText}>{schedule.late}</Text>
+              <Text style={styles.statText}>
+                {formatTimeHM(schedule.classSchedule.endTime)}
+              </Text>
             </View>
-            <View style={styles.statItem}>
+            {/* <View style={styles.statItem}>
               <View style={[styles.dot, { backgroundColor: "#EF4444" }]} />
               <Text style={styles.statText}>{schedule.absent}</Text>
             </View>
-            <Text style={styles.totalText}>/ {schedule.totalStudents}</Text>
+            <Text style={styles.totalText}>/ {schedule.totalStudents}</Text> */}
           </View>
         )}
       </View>

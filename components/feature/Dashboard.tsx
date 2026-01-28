@@ -1,9 +1,27 @@
 import { ClassCard } from "@/components/feature/ClassCard";
 import { QuickFilters } from "@/components/feature/QuickFilters";
 import { scheduleData } from "@/data/mockData";
+import { AppDispatch } from "@/store/index";
+import { selectUser } from "@/store/slices/authSlice";
+import {
+  clearError,
+  clearSuccessMessage,
+  fetchCoachAssignments,
+  selectCoachAssignmentError,
+  selectCoachAssignmentLoading,
+  selectCoachAssignments,
+} from "@/store/slices/coachAssignmentSlice";
 import { Bell, TrendingUp } from "lucide-react-native";
-import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Button,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useDispatch, useSelector } from "react-redux";
 
 interface DashboardProps {
   onClassClick: (classId: string) => void;
@@ -13,15 +31,45 @@ export function Dashboard({ onClassClick }: DashboardProps) {
   const [selectedBranch, setSelectedBranch] = useState("Tất cả");
   const [selectedShift, setSelectedShift] = useState("Tất cả");
 
-  const filteredSchedules = scheduleData.filter((schedule) => {
-    const branchMatch =
-      selectedBranch === "Tất cả" || schedule.branchId === selectedBranch;
-    const shiftMatch =
-      selectedShift === "Tất cả" ||
-      (selectedShift === "Ca 1" && schedule.shift === "CA_1") ||
-      (selectedShift === "Ca 2" && schedule.shift === "CA_2");
-    return branchMatch && shiftMatch;
-  });
+  const dispatch = useDispatch<AppDispatch>();
+
+  const userId = useSelector(selectUser)?.userId;
+  const coachAssignments = useSelector(selectCoachAssignments);
+  const isLoading = useSelector(selectCoachAssignmentLoading);
+  const error = useSelector(selectCoachAssignmentError);
+
+  // Handle load data
+  const handleLoadData = () => {
+    if (userId) {
+      dispatch(fetchCoachAssignments(userId));
+    }
+  };
+
+  useEffect(() => {
+    handleLoadData();
+
+    // Cleanup khi thoát màn hình (tùy chọn)
+    return () => {
+      dispatch(clearError());
+      dispatch(clearSuccessMessage());
+    };
+  }, [dispatch, userId]);
+
+  // Safe filter with null check
+  const filteredSchedules = Array.isArray(coachAssignments)
+    ? coachAssignments.filter((schedule) => {
+        const branchMatch =
+          selectedBranch === "Tất cả" ||
+          schedule.classSchedule.branchName === selectedBranch;
+        const shiftMatch =
+          selectedShift === "Tất cả" ||
+          (selectedShift === "Ca 1" &&
+            schedule.classSchedule.scheduleId.charAt(4) === "CA_1") ||
+          (selectedShift === "Ca 2" &&
+            schedule.classSchedule.scheduleId.charAt(4) === "CA_2");
+        return branchMatch && shiftMatch;
+      })
+    : [];
 
   const todayClassesCount = scheduleData.filter(
     (s) => s.weekday === "Thứ 2",
@@ -30,6 +78,39 @@ export function Dashboard({ onClassClick }: DashboardProps) {
     (sum, s) => sum + s.totalStudents,
     0,
   );
+
+  if (isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#0066CC" />
+        <Text style={styles.loadingText}>Đang tải dữ liệu...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.errorIcon}>⚠️</Text>
+        <Text style={styles.errorTitle}>Không thể tải dữ liệu</Text>
+        <Text style={styles.errorMessage}>{error}</Text>
+        <Button title="🔄 Tải lại" onPress={handleLoadData} color="#0066CC" />
+      </View>
+    );
+  }
+
+  if (!Array.isArray(coachAssignments) || coachAssignments.length === 0) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={styles.emptyIcon}>📋</Text>
+        <Text style={styles.emptyTitle}>Chưa có dữ liệu</Text>
+        <Text style={styles.emptyMessage}>
+          Bạn chưa có lớp học nào được phân công
+        </Text>
+        <Button title="🔄 Tải lại" onPress={handleLoadData} color="#0066CC" />
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.container}>
@@ -95,9 +176,9 @@ export function Dashboard({ onClassClick }: DashboardProps) {
 
           {filteredSchedules.map((schedule) => (
             <ClassCard
-              key={schedule.id}
+              key={schedule.assignmentId}
               schedule={schedule}
-              onClick={() => onClassClick(schedule.id)}
+              onClick={() => onClassClick(schedule.assignmentId)}
               showStats={false}
             />
           ))}
@@ -229,5 +310,49 @@ const styles = StyleSheet.create({
     color: "#991B1B",
     fontSize: 12,
     fontWeight: "600",
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: "#F9FAFB",
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: "#6B7280",
+  },
+  errorIcon: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#DC2626",
+    marginBottom: 8,
+  },
+  errorMessage: {
+    fontSize: 14,
+    color: "#6B7280",
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  emptyIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#374151",
+    marginBottom: 8,
+  },
+  emptyMessage: {
+    fontSize: 14,
+    color: "#6B7280",
+    textAlign: "center",
+    marginBottom: 24,
   },
 });

@@ -1,6 +1,9 @@
 export interface ClassScheduleSummary {
   scheduleId: string;
+  scheduleLocation: "Trong nhà" | "Ngoài trời" | "Trực tuyến";
+  scheduleLevel: string;
   branchName: string;
+
   startTime: string | Date;
   endTime: string | Date;
   weekday: string;
@@ -9,9 +12,7 @@ export interface ClassScheduleSummary {
 export interface ClassScheduleDetail extends ClassScheduleSummary {
   branchId: number;
 
-  scheduleLevel: string;
-  scheduleShift: string;
-  scheduleLocation: string;
+  scheduleShift: "Ca 1" | "Ca 2";
 
   totalStudents: number;
   maxCapacity: number;

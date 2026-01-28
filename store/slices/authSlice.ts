@@ -1,18 +1,15 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { authenticationService } from "@/services/security/authenticationService";
+import { UserLogin } from "@/types/Security/UserType";
+import { getDeviceId } from "@/utils/diviceInfo";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { RootState } from "../index";
 
 // Define types for auth state
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
-
 interface AuthState {
-  user: User | null;
-  token: string | null;
+  user: UserLogin | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  idDevice: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
@@ -21,7 +18,9 @@ interface AuthState {
 // Initial state
 const initialState: AuthState = {
   user: null,
-  token: null,
+  accessToken: null,
+  refreshToken: null,
+  idDevice: null,
   isAuthenticated: false,
   isLoading: false,
   error: null,
@@ -31,74 +30,54 @@ const initialState: AuthState = {
 export const loginUser = createAsyncThunk(
   "auth/login",
   async (
-    credentials: { email: string; password: string },
+    credentials: { phoneNumber: string; password: string },
     { rejectWithValue },
   ) => {
     try {
-      // Replace with your actual API call
-      // const response = await authenticationService.login(credentials);
+      // Get device ID
+      const idDevice = await getDeviceId();
+      if (!idDevice) {
+        throw new Error("Không thể lấy ID thiết bị");
+      }
 
-      // Mock response
-      const response = {
-        user: {
-          id: "1",
-          email: credentials.email,
-          name: "Test User",
-          role: "teacher",
-        },
-        token: "mock-jwt-token",
-      };
+      console.log("Device ID:", idDevice);
+      console.log("Logging in with:", credentials.phoneNumber);
+      console.log("Password:", credentials.password);
 
-      // Save token to AsyncStorage
-      await AsyncStorage.setItem("authToken", response.token);
+      const response = await authenticationService.login(
+        credentials.phoneNumber,
+        credentials.password,
+        idDevice,
+      );
 
-      return response;
+      console.log("Login response:", response.data);
+
+      // authenticationService already transforms the response to LoginRes format
+      return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.message || "Login failed");
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Đăng nhập thất bại",
+      );
     }
   },
 );
 
 export const logoutUser = createAsyncThunk(
   "auth/logout",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      // Clear token from AsyncStorage
-      await AsyncStorage.removeItem("authToken");
-      return null;
-    } catch (error: any) {
-      return rejectWithValue(error.message || "Logout failed");
-    }
-  },
-);
+      const state = getState() as RootState;
+      const refreshToken = state.auth.refreshToken;
 
-export const checkAuth = createAsyncThunk(
-  "auth/checkAuth",
-  async (_, { rejectWithValue }) => {
-    try {
-      const token = await AsyncStorage.getItem("authToken");
-
-      if (!token) {
-        throw new Error("No token found");
+      if (refreshToken) {
+        await authenticationService.logout(refreshToken);
       }
 
-      // Verify token with your API
-      // const response = await authenticationService.verifyToken(token);
-
-      // Mock response
-      const response = {
-        user: {
-          id: "1",
-          email: "user@example.com",
-          name: "Test User",
-          role: "teacher",
-        },
-        token,
-      };
-
-      return response;
+      return null;
     } catch (error: any) {
-      return rejectWithValue(error.message || "Auth check failed");
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Đăng xuất thất bại",
+      );
     }
   },
 );
@@ -112,10 +91,25 @@ const authSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
-    updateUser: (state, action: PayloadAction<Partial<User>>) => {
+    updateUser: (state, action: PayloadAction<Partial<UserLogin>>) => {
       if (state.user) {
         state.user = { ...state.user, ...action.payload };
       }
+    },
+    setTokens: (
+      state,
+      action: PayloadAction<{ accessToken: string; refreshToken: string }>,
+    ) => {
+      state.accessToken = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken;
+    },
+    clearAuth: (state) => {
+      state.user = null;
+      state.accessToken = null;
+      state.refreshToken = null;
+      state.idDevice = null;
+      state.isAuthenticated = false;
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
@@ -128,7 +122,9 @@ const authSlice = createSlice({
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false;
         state.user = action.payload.user;
-        state.token = action.payload.token;
+        state.accessToken = action.payload.accessToken;
+        state.refreshToken = action.payload.refreshToken;
+        state.idDevice = action.payload.idDevice;
         state.isAuthenticated = true;
         state.error = null;
       })
@@ -146,42 +142,34 @@ const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.isLoading = false;
         state.user = null;
-        state.token = null;
+        state.accessToken = null;
+        state.refreshToken = null;
+        state.idDevice = null;
         state.isAuthenticated = false;
         state.error = null;
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
-      });
-
-    // Check Auth
-    builder
-      .addCase(checkAuth.pending, (state) => {
-        state.isLoading = true;
-      })
-      .addCase(checkAuth.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.user = action.payload.user;
-        state.token = action.payload.token;
-        state.isAuthenticated = true;
-        state.error = null;
-      })
-      .addCase(checkAuth.rejected, (state) => {
-        state.isLoading = false;
+        // Still clear auth even if logout fails
         state.user = null;
-        state.token = null;
+        state.accessToken = null;
+        state.refreshToken = null;
+        state.idDevice = null;
         state.isAuthenticated = false;
       });
   },
 });
 
 // Export actions
-export const { clearError, updateUser } = authSlice.actions;
+export const { clearError, updateUser, setTokens, clearAuth } =
+  authSlice.actions;
 
 // Export selectors
 export const selectAuth = (state: RootState) => state.auth;
 export const selectUser = (state: RootState) => state.auth.user;
+export const selectAccessToken = (state: RootState) => state.auth.accessToken;
+export const selectRefreshToken = (state: RootState) => state.auth.refreshToken;
 export const selectIsAuthenticated = (state: RootState) =>
   state.auth.isAuthenticated;
 export const selectAuthLoading = (state: RootState) => state.auth.isLoading;
