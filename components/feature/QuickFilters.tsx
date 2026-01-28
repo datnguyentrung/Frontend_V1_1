@@ -2,21 +2,39 @@ import { Filter } from "lucide-react-native";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface QuickFiltersProps {
+  branchLists: string[];
   selectedBranch: string;
   selectedShift: string;
   onBranchChange: (branch: string) => void;
   onShiftChange: (shift: string) => void;
 }
 
-const branches = ["Tất cả", "CS 1", "CS 2", "CS 3", "CS 4", "CS 5", "CS 6"];
-const shifts = ["Tất cả", "Ca 1", "Ca 2"];
+// Helper function to convert "Cơ sở 1" -> "CS 1"
+const getShortBranchName = (branchName: string): string => {
+  if (branchName === "Tất cả") return "Tất cả";
+  const match = branchName.match(/Cơ sở (\d+)/);
+  return match ? `CS ${match[1]}` : branchName;
+};
+
+const shiftMap: { [key: string]: string } = {
+  "Tất cả": "Tất cả",
+  "Ca 1": "1",
+  "Ca 2": "2",
+};
+const shifts = Object.keys(shiftMap);
 
 export function QuickFilters({
+  branchLists,
   selectedBranch,
   selectedShift,
   onBranchChange,
   onShiftChange,
 }: QuickFiltersProps) {
+  // Add "Tất cả" to the beginning if not present
+  const branches = branchLists.includes("Tất cả")
+    ? branchLists
+    : ["Tất cả", ...branchLists];
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -42,7 +60,7 @@ export function QuickFilters({
                   selectedBranch === branch && styles.buttonTextSelected,
                 ]}
               >
-                {branch}
+                {getShortBranchName(branch)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -57,14 +75,15 @@ export function QuickFilters({
               key={shift}
               style={[
                 styles.button,
-                selectedShift === shift && styles.buttonSelected,
+                selectedShift === shiftMap[shift] && styles.buttonSelected,
               ]}
-              onPress={() => onShiftChange(shift)}
+              onPress={() => onShiftChange(shiftMap[shift])}
             >
               <Text
                 style={[
                   styles.buttonText,
-                  selectedShift === shift && styles.buttonTextSelected,
+                  selectedShift === shiftMap[shift] &&
+                    styles.buttonTextSelected,
                 ]}
               >
                 {shift}

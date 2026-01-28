@@ -61,6 +61,8 @@ export const coachAssignmentService = {
     const response = await axiosClient.get<ApiResponse<Response[]>>(
       `/coach-assignments/coach/${coachId}`,
     );
+    // Log the fetched data for debugging purposes
+    console.log("Fetched coach assignments:", response.data.data);
     return response.data.data;
   },
 };

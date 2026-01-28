@@ -63,10 +63,7 @@ export function Dashboard({ onClassClick }: DashboardProps) {
           schedule.classSchedule.branchName === selectedBranch;
         const shiftMatch =
           selectedShift === "Tất cả" ||
-          (selectedShift === "Ca 1" &&
-            schedule.classSchedule.scheduleId.charAt(4) === "CA_1") ||
-          (selectedShift === "Ca 2" &&
-            schedule.classSchedule.scheduleId.charAt(4) === "CA_2");
+          schedule.classSchedule.scheduleId.includes(selectedShift);
         return branchMatch && shiftMatch;
       })
     : [];
@@ -156,6 +153,13 @@ export function Dashboard({ onClassClick }: DashboardProps) {
         {/* Quick Filters */}
         <View style={styles.filtersContainer}>
           <QuickFilters
+            branchLists={[
+              ...new Set(
+                coachAssignments.map(
+                  (assignment) => assignment.classSchedule.branchName,
+                ),
+              ),
+            ]}
             selectedBranch={selectedBranch}
             selectedShift={selectedShift}
             onBranchChange={setSelectedBranch}

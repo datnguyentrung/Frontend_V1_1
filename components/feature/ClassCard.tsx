@@ -36,7 +36,10 @@ export function ClassCard({
         <View style={styles.flex1}>
           <View style={styles.timeRow}>
             <Clock color="#DC2626" size={20} />
-            <Text style={styles.time}>{schedule.classSchedule.weekday}</Text>
+            <Text style={styles.time}>
+              {schedule.classSchedule.startTime} -{" "}
+              {schedule.classSchedule.endTime}
+            </Text>
           </View>
 
           <View style={styles.infoRow}>
@@ -71,7 +74,9 @@ export function ClassCard({
               Ca {schedule.classSchedule.scheduleId.charAt(4)}
             </Text>
           </View>
-          <Text style={styles.weekday}>{schedule.classSchedule.weekday}</Text>
+          <Text style={styles.weekday}>
+            Thứ {schedule.classSchedule.weekday}
+          </Text>
         </View>
 
         {showStats && (
