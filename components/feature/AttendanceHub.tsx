@@ -1,15 +1,19 @@
 import { ClassCard } from "@/components/feature/ClassCard";
 import { Badge } from "@/components/ui/badge";
-import { getTodayClasses } from "@/data/mockData";
+// import { getTodayClasses } from "@/data/mockData";
+import { Response } from "@/types/Operation/CoachAssignmentType";
 import { Calendar, ChevronRight } from "lucide-react-native";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSelector } from "react-redux";
+import { selectCoachAssignments } from "../../store/slices/coachAssignmentSlice";
 
 interface AttendanceHubProps {
   onClassClick: (classId: string) => void;
 }
 
 export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
-  const todayClasses = getTodayClasses();
+  const coachAssignments = useSelector(selectCoachAssignments);
+
   const currentDate = new Date();
   const dateString = currentDate.toLocaleDateString("vi-VN", {
     weekday: "long",
@@ -17,6 +21,20 @@ export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
     month: "long",
     day: "numeric",
   });
+
+  const getTodayClasses = (coachAssignments: Response[]) => {
+    // Convert JS getDay() (0=Sun, 1=Mon, ..., 6=Sat) to weekday format (1=CN, 2=T2, ..., 7=T7)
+    const jsDay = currentDate.getDay(); // 0-6
+    const weekdayNumber = jsDay === 0 ? 1 : jsDay + 1; // 1-7 where 1=CN, 2=T2, etc.
+
+    return coachAssignments.filter(
+      (assignment) =>
+        assignment.classSchedule.scheduleId.charAt(2) ===
+        weekdayNumber.toString(),
+    );
+  };
+
+  const todayClasses = getTodayClasses(coachAssignments);
 
   return (
     <ScrollView
@@ -50,10 +68,16 @@ export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
           ) : (
             <View style={styles.classList}>
               {todayClasses.map((schedule) => (
-                <View key={schedule.id} style={styles.classItem}>
+                <View key={schedule.assignmentId} style={styles.classItem}>
                   <ClassCard
                     schedule={schedule}
-                    onClick={() => onClassClick(schedule.id)}
+                    onClick={() => {
+                      console.log(
+                        "Class clicked:",
+                        schedule.classSchedule.scheduleId,
+                      );
+                      onClassClick(schedule.classSchedule.scheduleId);
+                    }}
                     showStats={true}
                   />
                   {/* Quick Stats Overlay */}
@@ -75,7 +99,8 @@ export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
                 <View style={styles.statItem}>
                   <View style={[styles.statCircle, styles.statCircleGreen]}>
                     <Text style={styles.statNumberGreen}>
-                      {todayClasses.reduce((sum, c) => sum + c.attended, 0)}
+                      {/* {todayClasses.reduce((sum, c) => sum + c.attended, 0)} */}
+                      35
                     </Text>
                   </View>
                   <Text style={styles.statLabel}>Có mặt</Text>
@@ -83,7 +108,8 @@ export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
                 <View style={styles.statItem}>
                   <View style={[styles.statCircle, styles.statCircleYellow]}>
                     <Text style={styles.statNumberYellow}>
-                      {todayClasses.reduce((sum, c) => sum + c.late, 0)}
+                      {/* {todayClasses.reduce((sum, c) => sum + c.late, 0)} */}
+                      5
                     </Text>
                   </View>
                   <Text style={styles.statLabel}>Muộn</Text>
@@ -91,7 +117,8 @@ export function AttendanceHub({ onClassClick }: AttendanceHubProps) {
                 <View style={styles.statItem}>
                   <View style={[styles.statCircle, styles.statCircleRed]}>
                     <Text style={styles.statNumberRed}>
-                      {todayClasses.reduce((sum, c) => sum + c.absent, 0)}
+                      {/* {todayClasses.reduce((sum, c) => sum + c.absent, 0)} */}
+                      3
                     </Text>
                   </View>
                   <Text style={styles.statLabel}>Vắng</Text>

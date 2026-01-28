@@ -28,7 +28,7 @@ export interface Student {
 
 export const scheduleData: Schedule[] = [
   {
-    id: "SCH001",
+    id: "P14C1",
     time: "17:30 - 19:00",
     startTime: "17:30",
     endTime: "19:00",
@@ -120,11 +120,11 @@ export const scheduleData: Schedule[] = [
 ];
 
 export const studentsData: Student[] = [
-  // Students for SCH001 (15 students)
+  // Students for P14C1 (15 students)
   {
     id: "STD001",
     name: "Nguyễn Văn An",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -132,7 +132,7 @@ export const studentsData: Student[] = [
   {
     id: "STD002",
     name: "Trần Thị Bình",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -140,7 +140,7 @@ export const studentsData: Student[] = [
   {
     id: "STD003",
     name: "Lê Hoàng Cường",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "late",
     evaluation: "average",
     note: "Đến muộn 10 phút",
@@ -148,7 +148,7 @@ export const studentsData: Student[] = [
   {
     id: "STD004",
     name: "Phạm Minh Đức",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -156,7 +156,7 @@ export const studentsData: Student[] = [
   {
     id: "STD005",
     name: "Hoàng Thị Hoa",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "absent",
     evaluation: "pending",
     note: "Báo ốm",
@@ -164,7 +164,7 @@ export const studentsData: Student[] = [
   {
     id: "STD006",
     name: "Võ Văn Kiên",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "average",
     note: "",
@@ -172,7 +172,7 @@ export const studentsData: Student[] = [
   {
     id: "STD007",
     name: "Đặng Thị Lan",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -180,7 +180,7 @@ export const studentsData: Student[] = [
   {
     id: "STD008",
     name: "Ngô Văn Minh",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "weak",
     note: "Cần cải thiện kỹ thuật",
@@ -188,7 +188,7 @@ export const studentsData: Student[] = [
   {
     id: "STD009",
     name: "Bùi Thị Nga",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -196,7 +196,7 @@ export const studentsData: Student[] = [
   {
     id: "STD010",
     name: "Phan Văn Phúc",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "average",
     note: "",
@@ -204,7 +204,7 @@ export const studentsData: Student[] = [
   {
     id: "STD011",
     name: "Trịnh Thị Quỳnh",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "absent",
     evaluation: "pending",
     note: "Không báo trước",
@@ -212,7 +212,7 @@ export const studentsData: Student[] = [
   {
     id: "STD012",
     name: "Lý Văn Sơn",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -220,7 +220,7 @@ export const studentsData: Student[] = [
   {
     id: "STD013",
     name: "Đỗ Thị Thảo",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",
@@ -228,7 +228,7 @@ export const studentsData: Student[] = [
   {
     id: "STD014",
     name: "Vũ Văn Tài",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "average",
     note: "",
@@ -236,7 +236,7 @@ export const studentsData: Student[] = [
   {
     id: "STD015",
     name: "Mai Thị Uyên",
-    classId: "SCH001",
+    classId: "P14C1",
     attendance: "present",
     evaluation: "good",
     note: "",

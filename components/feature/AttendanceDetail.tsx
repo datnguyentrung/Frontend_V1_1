@@ -1,9 +1,11 @@
 import { StudentAttendanceRow } from "@/components/feature/StudentAttendanceRow";
-import { Student, getStudentsByClassId, scheduleData } from "@/data/mockData";
+import { Student, getStudentsByClassId } from "@/data/mockData";
+import { selectCoachAssignments } from "@/store/slices/coachAssignmentSlice";
 import ParallaxScrollView from "@components/parallax-scroll-view";
 import { ArrowLeft, CheckCircle2, Save, Users } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSelector } from "react-redux";
 
 interface AttendanceDetailProps {
   classId: string;
@@ -11,7 +13,22 @@ interface AttendanceDetailProps {
 }
 
 export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
-  const schedule = scheduleData.find((s) => s.id === classId);
+  const coachAssignments = useSelector(selectCoachAssignments);
+
+  console.log("=== DEBUG AttendanceDetail ===");
+  console.log("classId received:", classId);
+  console.log("coachAssignments length:", coachAssignments.length);
+  console.log(
+    "All scheduleIds:",
+    coachAssignments.map((s) => s.classSchedule.scheduleId),
+  );
+
+  const schedule = coachAssignments.find(
+    (s) => s.classSchedule.scheduleId === classId,
+  );
+
+  console.log("Found schedule:", schedule ? "YES" : "NO");
+
   const [students, setStudents] = useState<Student[]>([]);
 
   useEffect(() => {
@@ -23,6 +40,7 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
     return (
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>Không tìm thấy lớp học</Text>
+        <Text style={styles.errorText}>ID: {classId}</Text>
       </View>
     );
   }
@@ -54,7 +72,7 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
   const handleSave = () => {
     Alert.alert(
       "Đã lưu điểm danh thành công!",
-      `Lớp ${schedule.level} - ${schedule.time}`,
+      `Lớp ${schedule.classSchedule.scheduleLevel} - ${schedule.classSchedule.startTime} - ${schedule.classSchedule.endTime}`,
     );
   };
 
@@ -81,12 +99,19 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
 
         <View style={styles.headerInfo}>
           <View style={styles.headerRow}>
-            <Text style={styles.headerTitle}>{schedule.level}</Text>
+            <Text style={styles.headerTitle}>
+              {schedule.classSchedule.scheduleLevel}
+            </Text>
             <View style={styles.branchBadge}>
-              <Text style={styles.branchBadgeText}>{schedule.branchId}</Text>
+              <Text style={styles.branchBadgeText}>
+                {schedule.classSchedule.branchName}
+              </Text>
             </View>
           </View>
-          <Text style={styles.scheduleTime}>{schedule.time}</Text>
+          <Text style={styles.scheduleTime}>
+            {schedule.classSchedule.startTime} -{" "}
+            {schedule.classSchedule.endTime}
+          </Text>
 
           <View style={styles.statsRow}>
             <View style={styles.statItem}>

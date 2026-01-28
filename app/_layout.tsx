@@ -28,12 +28,13 @@ function RootLayoutNav() {
 
   useEffect(() => {
     const inAuthGroup = segments[0] === "(tabs)";
+    const inProtectedRoute = segments[0] === "class-detail" || inAuthGroup;
 
-    if (!isAuthenticated && inAuthGroup) {
+    if (!isAuthenticated && inProtectedRoute) {
       // Redirect to login if not authenticated
       router.replace("/login");
-    } else if (isAuthenticated && !inAuthGroup) {
-      // Redirect to tabs if authenticated
+    } else if (isAuthenticated && segments[0] === "login") {
+      // Redirect to tabs if authenticated and on login page
       router.replace("/(tabs)");
     }
   }, [isAuthenticated, segments, router]);

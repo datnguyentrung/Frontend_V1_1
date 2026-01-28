@@ -1,5 +1,10 @@
 import { ClassCard } from "@/components/feature/ClassCard";
-import { scheduleData } from "@/data/mockData";
+// import { scheduleData } from "@/data/mockData";
+import {
+  selectCoachAssignmentError,
+  selectCoachAssignmentLoading,
+  selectCoachAssignments,
+} from "@/store/slices/coachAssignmentSlice";
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -13,6 +18,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+import { AppDispatch } from "../../store";
 
 interface ScheduleViewProps {
   onClassClick: (classId: string) => void;
@@ -21,18 +28,23 @@ interface ScheduleViewProps {
 export function ScheduleView({ onClassClick }: ScheduleViewProps) {
   const [currentWeek, setCurrentWeek] = useState(0);
 
+  const dispatch = useDispatch<AppDispatch>();
+  const coachAssignments = useSelector(selectCoachAssignments);
+  const isLoading = useSelector(selectCoachAssignmentLoading);
+  const error = useSelector(selectCoachAssignmentError);
+
   const weekdays = [
-    "Thứ 2",
-    "Thứ 3",
-    "Thứ 4",
-    "Thứ 5",
-    "Thứ 6",
-    "Thứ 7",
-    "Chủ nhật",
+    ...new Set(
+      coachAssignments.map((assignment) =>
+        assignment.classSchedule.scheduleId.charAt(2),
+      ),
+    ),
   ];
   const groupedByDay = weekdays.map((day) => ({
     day,
-    classes: scheduleData.filter((schedule) => schedule.weekday === day),
+    classes: coachAssignments.filter(
+      (assignment) => assignment.classSchedule.scheduleId.charAt(2) === day,
+    ),
   }));
 
   return (
@@ -79,45 +91,49 @@ export function ScheduleView({ onClassClick }: ScheduleViewProps) {
 
         {/* Schedule by Day */}
         <View style={styles.scheduleList}>
-          {groupedByDay.map(({ day, classes }) => (
-            <View key={day} style={styles.daySection}>
-              <View style={styles.dayHeader}>
-                <Text style={styles.dayTitle}>{day}</Text>
-                <View
-                  style={[
-                    styles.badge,
-                    classes.length > 0 && styles.badgeActive,
-                  ]}
-                >
-                  <Text
+          {groupedByDay
+            .sort((a, b) => a.day.localeCompare(b.day))
+            .map(({ day, classes }) => (
+              <View key={day} style={styles.daySection}>
+                <View style={styles.dayHeader}>
+                  <Text style={styles.dayTitle}>Thứ {day}</Text>
+                  <View
                     style={[
-                      styles.badgeText,
-                      classes.length > 0 && styles.badgeTextActive,
+                      styles.badge,
+                      classes.length > 0 && styles.badgeActive,
                     ]}
                   >
-                    {classes.length} lớp
-                  </Text>
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        classes.length > 0 && styles.badgeTextActive,
+                      ]}
+                    >
+                      {classes.length} lớp
+                    </Text>
+                  </View>
                 </View>
-              </View>
 
-              {classes.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptyText}>Không có lớp</Text>
-                </View>
-              ) : (
-                <View style={styles.classList}>
-                  {classes.map((schedule) => (
-                    <ClassCard
-                      key={schedule.id}
-                      schedule={schedule}
-                      onClick={() => onClassClick(schedule.id)}
-                      showStats={false}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
+                {classes.length === 0 ? (
+                  <View style={styles.emptyState}>
+                    <Text style={styles.emptyText}>Không có lớp</Text>
+                  </View>
+                ) : (
+                  <View style={styles.classList}>
+                    {classes.map((assignment) => (
+                      <ClassCard
+                        key={assignment.assignmentId}
+                        schedule={assignment}
+                        onClick={() =>
+                          onClassClick(assignment.classSchedule.scheduleId)
+                        }
+                        showStats={false}
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            ))}
         </View>
       </View>
     </ScrollView>
