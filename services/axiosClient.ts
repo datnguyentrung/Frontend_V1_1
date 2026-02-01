@@ -92,7 +92,13 @@ const refreshAuthToken = async (): Promise<string | null> => {
       refreshToken: currentRefreshToken,
     });
 
-    const { accessToken, refreshToken: newRefreshToken } = response.data;
+    // Extract tokens from backend response structure: { data: { access_token, refresh_token, ... } }
+    const accessToken = response.data?.data?.access_token;
+    const newRefreshToken = response.data?.data?.refresh_token;
+
+    if (!accessToken || !newRefreshToken) {
+      throw new Error("Invalid token refresh response");
+    }
 
     // Update tokens via callback
     if (onTokenRefreshSuccess) {

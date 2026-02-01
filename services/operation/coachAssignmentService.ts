@@ -62,7 +62,7 @@ export const coachAssignmentService = {
       `/coach-assignments/coach/${coachId}`,
     );
     // Log the fetched data for debugging purposes
-    console.log("Fetched coach assignments:", response.data.data);
+    // console.log("Fetched coach assignments:", response.data.data);
     return response.data.data;
   },
 };

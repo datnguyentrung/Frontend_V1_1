@@ -15,19 +15,19 @@ interface AttendanceDetailProps {
 export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
   const coachAssignments = useSelector(selectCoachAssignments);
 
-  console.log("=== DEBUG AttendanceDetail ===");
-  console.log("classId received:", classId);
-  console.log("coachAssignments length:", coachAssignments.length);
-  console.log(
-    "All scheduleIds:",
-    coachAssignments.map((s) => s.classSchedule.scheduleId),
-  );
+  // console.log("=== DEBUG AttendanceDetail ===");
+  // console.log("classId received:", classId);
+  // console.log("coachAssignments length:", coachAssignments.length);
+  // console.log(
+  //   "All scheduleIds:",
+  //   coachAssignments.map((s) => s.classSchedule.scheduleId),
+  // );
 
   const schedule = coachAssignments.find(
     (s) => s.classSchedule.scheduleId === classId,
   );
 
-  console.log("Found schedule:", schedule ? "YES" : "NO");
+  // console.log("Found schedule:", schedule ? "YES" : "NO");
 
   const [students, setStudents] = useState<Student[]>([]);
 
