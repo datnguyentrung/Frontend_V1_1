@@ -1,5 +1,6 @@
 import { StudentAttendanceRow } from "@/components/feature/StudentAttendanceRow";
 // import { Student, getStudentsByClassId } from "@/data/mockData";
+import { LoadingModal } from "@/components/ui/loading-modal";
 import { studentAttendanceService } from "@/services/operation/studentAttendanceService";
 import { studentEnrollmentService } from "@/services/operation/studentEnrollmentService";
 import { selectCoachAssignments } from "@/store/slices/coachAssignmentSlice";
@@ -17,6 +18,7 @@ import {
   View,
 } from "react-native";
 import { useSelector } from "react-redux";
+import { AttendanceStatus } from "../../enums/CoreEnums";
 
 interface AttendanceDetailProps {
   classId: string;
@@ -42,6 +44,7 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
 
   const [enrollments, setEnrollments] = useState<AttendanceResponse[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const fetchClassStudents = async () => {
     const classStudents: EnrollmentResponse[] =
@@ -114,16 +117,66 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
     );
   };
 
-  const handleMarkAllPresent = () => {
-    setEnrollments((prev) =>
-      prev.map((enrollment) => ({
-        ...enrollment,
-        attendance: "present",
-      })),
-    );
+  const handleMarkAllAbsent = () => {
     Alert.alert(
-      "Đã đánh dấu tất cả học viên có mặt",
-      "Bạn có thể chỉnh sửa từng học viên vắng hoặc muộn",
+      "Xác nhận khởi tạo điểm danh?",
+      "Hệ thống sẽ khởi tạo điểm danh vắng cho tất cả học viên trong buổi học này.",
+      [
+        {
+          text: "Hủy",
+          style: "cancel",
+        },
+        {
+          text: "Đồng ý",
+          onPress: async () => {
+            setIsLoading(true);
+            try {
+              const response =
+                await studentAttendanceService.initializeAttendance({
+                  classScheduleId: classId,
+                  sessionDate: new Date().toISOString().split("T")[0],
+                });
+
+              // Cập nhật danh sách học viên đã điểm danh vào state
+              if (response.data && response.data.length > 0) {
+                // Map response data to AttendanceResponse format
+                const updatedEnrollments: AttendanceResponse[] =
+                  response.data.map((item) => ({
+                    attendanceId: item.attendanceId,
+                    enrollmentId: item.enrollmentId,
+                    studentId: item.studentId,
+                    studentName: item.studentName,
+                    classScheduleId: classId,
+                    sessionDate: new Date().toISOString().split("T")[0],
+                    attendanceStatus: AttendanceStatus.ABSENT,
+                    checkInTime: null,
+                    recordedByCoachName: null,
+                    evaluationStatus: null,
+                    note: null,
+                    evaluatedByCoachName: null,
+                    updatedAt: new Date().toISOString(),
+                  }));
+
+                setEnrollments(updatedEnrollments);
+
+                Alert.alert(
+                  "Khởi tạo điểm danh thành công!",
+                  `Đã khởi tạo điểm danh vắng cho ${response.data.length} học viên.\nBạn có thể chỉnh sửa trạng thái điểm danh cho từng học viên.`,
+                );
+              }
+            } catch (error: any) {
+              console.error("Error initializing attendance:", error);
+              const errorMessage =
+                error?.response?.data?.message ||
+                error?.message ||
+                "Có lỗi xảy ra khi khởi tạo điểm danh";
+              Alert.alert("Lỗi khởi tạo điểm danh", errorMessage);
+            } finally {
+              setIsLoading(false);
+            }
+          },
+        },
+      ],
     );
   };
 
@@ -199,7 +252,7 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
       {/* Quick Actions */}
       <View style={styles.quickActions}>
         <TouchableOpacity
-          onPress={handleMarkAllPresent}
+          onPress={handleMarkAllAbsent}
           style={styles.actionButtonPrimary}
           activeOpacity={0.8}
         >
@@ -268,6 +321,9 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
           </View>
         </View>
       </ParallaxScrollView>
+
+      {/* Loading Modal */}
+      <LoadingModal visible={isLoading} message="Đang khởi tạo điểm danh..." />
     </View>
   );
 }

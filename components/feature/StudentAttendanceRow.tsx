@@ -33,10 +33,16 @@ export function StudentAttendanceRow({
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const [tempNote, setTempNote] = useState(attendance.note || "");
 
+  // Disable attendance buttons when status is null or undefined
+  const isAttendanceDisabled =
+    attendance.attendanceStatus === null ||
+    attendance.attendanceStatus === undefined;
+
   // Disable evaluation buttons when attendance is ABSENT or EXCUSED
   const isEvaluationDisabled =
     attendance.attendanceStatus === AttendanceStatus.ABSENT ||
-    attendance.attendanceStatus === AttendanceStatus.EXCUSED;
+    attendance.attendanceStatus === AttendanceStatus.EXCUSED ||
+    isAttendanceDisabled;
 
   const handleAttendanceChange = (status: AttendanceStatus) => {
     // Save previous state for rollback
@@ -152,18 +158,26 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                attendance.attendanceStatus === AttendanceStatus.PRESENT
-                  ? styles.buttonPresentActive
-                  : styles.buttonPresentInactive,
+                isAttendanceDisabled
+                  ? styles.buttonDisabled
+                  : attendance.attendanceStatus === AttendanceStatus.PRESENT
+                    ? styles.buttonPresentActive
+                    : styles.buttonPresentInactive,
               ]}
-              onPress={() => handleAttendanceChange(AttendanceStatus.PRESENT)}
-              activeOpacity={0.7}
+              onPress={() =>
+                !isAttendanceDisabled &&
+                handleAttendanceChange(AttendanceStatus.PRESENT)
+              }
+              activeOpacity={isAttendanceDisabled ? 1 : 0.7}
+              disabled={isAttendanceDisabled}
             >
               <CheckCircle2
                 color={
-                  attendance.attendanceStatus === AttendanceStatus.PRESENT
-                    ? "white"
-                    : "#16A34A"
+                  isAttendanceDisabled
+                    ? "#9CA3AF"
+                    : attendance.attendanceStatus === AttendanceStatus.PRESENT
+                      ? "white"
+                      : "#16A34A"
                 }
                 size={16}
               />
@@ -171,18 +185,26 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                attendance.attendanceStatus === AttendanceStatus.LATE
-                  ? styles.buttonLateActive
-                  : styles.buttonLateInactive,
+                isAttendanceDisabled
+                  ? styles.buttonDisabled
+                  : attendance.attendanceStatus === AttendanceStatus.LATE
+                    ? styles.buttonLateActive
+                    : styles.buttonLateInactive,
               ]}
-              onPress={() => handleAttendanceChange(AttendanceStatus.LATE)}
-              activeOpacity={0.7}
+              onPress={() =>
+                !isAttendanceDisabled &&
+                handleAttendanceChange(AttendanceStatus.LATE)
+              }
+              activeOpacity={isAttendanceDisabled ? 1 : 0.7}
+              disabled={isAttendanceDisabled}
             >
               <Clock
                 color={
-                  attendance.attendanceStatus === AttendanceStatus.LATE
-                    ? "white"
-                    : "#EAB308"
+                  isAttendanceDisabled
+                    ? "#9CA3AF"
+                    : attendance.attendanceStatus === AttendanceStatus.LATE
+                      ? "white"
+                      : "#EAB308"
                 }
                 size={16}
               />
@@ -190,20 +212,28 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                attendance.attendanceStatus === AttendanceStatus.ABSENT ||
-                attendance.attendanceStatus === AttendanceStatus.EXCUSED
-                  ? styles.buttonAbsentActive
-                  : styles.buttonAbsentInactive,
+                isAttendanceDisabled
+                  ? styles.buttonDisabled
+                  : attendance.attendanceStatus === AttendanceStatus.ABSENT ||
+                      attendance.attendanceStatus === AttendanceStatus.EXCUSED
+                    ? styles.buttonAbsentActive
+                    : styles.buttonAbsentInactive,
               ]}
-              onPress={() => handleAttendanceChange(AttendanceStatus.ABSENT)}
-              activeOpacity={0.7}
+              onPress={() =>
+                !isAttendanceDisabled &&
+                handleAttendanceChange(AttendanceStatus.ABSENT)
+              }
+              activeOpacity={isAttendanceDisabled ? 1 : 0.7}
+              disabled={isAttendanceDisabled}
             >
               <XCircle
                 color={
-                  attendance.attendanceStatus === AttendanceStatus.ABSENT ||
-                  attendance.attendanceStatus === AttendanceStatus.EXCUSED
-                    ? "white"
-                    : "#DC2626"
+                  isAttendanceDisabled
+                    ? "#9CA3AF"
+                    : attendance.attendanceStatus === AttendanceStatus.ABSENT ||
+                        attendance.attendanceStatus === AttendanceStatus.EXCUSED
+                      ? "white"
+                      : "#DC2626"
                 }
                 size={16}
               />

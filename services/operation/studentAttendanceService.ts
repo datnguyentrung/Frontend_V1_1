@@ -1,10 +1,10 @@
 import { ApiResponse } from "@/types/ApiType";
 import {
+  BatchCreateRequest,
   ManualLogRequest,
   Response,
-  BatchCreateRequest,
-  UpdateStatusRequest,
   UpdateEvaluationRequest,
+  UpdateStatusRequest,
 } from "@/types/Operation/StudentAttendanceType";
 import axiosClient from "../axiosClient";
 
@@ -31,8 +31,8 @@ export const studentAttendanceService = {
    */
   initializeAttendance: async (
     request: BatchCreateRequest,
-  ): Promise<ApiResponse<string>> => {
-    const response = await axiosClient.post<ApiResponse<string>>(
+  ): Promise<ApiResponse<Response[]>> => {
+    const response = await axiosClient.post<ApiResponse<Response[]>>(
       "/student-attendance/batch-init",
       request,
     );
