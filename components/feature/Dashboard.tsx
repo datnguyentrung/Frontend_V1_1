@@ -201,9 +201,9 @@ export function Dashboard({ onClassClick }: DashboardProps) {
 
           {filteredSchedules.map((schedule) => (
             <ClassCard
-              key={schedule.assignmentId}
+              key={schedule.classSchedule.scheduleId}
               schedule={schedule}
-              onClick={() => onClassClick(schedule.assignmentId)}
+              onClick={() => onClassClick(schedule.classSchedule.scheduleId)}
               showStats={false}
             />
           ))}
