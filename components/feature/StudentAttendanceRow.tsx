@@ -1,4 +1,11 @@
-import { Student } from "@/data/mockData";
+import { AttendanceStatus } from "@/enums/CoreEnums";
+import { EvaluationStatus } from "@/enums/OperationEnums";
+import { useAppDispatch } from "@/store/hooks";
+import {
+  updateAttendanceEvaluationAction,
+  updateAttendanceStatusAction,
+} from "@/store/slices/attendanceSlice";
+import { Response as AttendanceSimpleResponse } from "@/types/Operation/StudentAttendanceType";
 import { CheckCircle2, Clock, StickyNote, XCircle } from "lucide-react-native";
 import { useState } from "react";
 import {
@@ -11,28 +18,109 @@ import {
 } from "react-native";
 
 interface StudentAttendanceRowProps {
-  student: Student;
-  onUpdate: (studentId: string, updates: Partial<Student>) => void;
+  attendance: AttendanceSimpleResponse;
+  onUpdate: (
+    studentId: string,
+    updates: Partial<AttendanceSimpleResponse>,
+  ) => void;
 }
 
 export function StudentAttendanceRow({
-  student,
+  attendance,
   onUpdate,
 }: StudentAttendanceRowProps) {
+  const dispatch = useAppDispatch();
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
-  const [tempNote, setTempNote] = useState(student.note);
+  const [tempNote, setTempNote] = useState(attendance.note || "");
 
-  const handleAttendanceChange = (status: "present" | "absent" | "late") => {
-    onUpdate(student.id, { attendance: status });
+  // Disable evaluation buttons when attendance is ABSENT or EXCUSED
+  const isEvaluationDisabled =
+    attendance.attendanceStatus === AttendanceStatus.ABSENT ||
+    attendance.attendanceStatus === AttendanceStatus.EXCUSED;
+
+  const handleAttendanceChange = (status: AttendanceStatus) => {
+    // Save previous state for rollback
+    const previousStatus = attendance.attendanceStatus;
+    const previousEvaluation = attendance.evaluationStatus;
+
+    // Update local state for immediate UI feedback
+    onUpdate(attendance.enrollmentId, {
+      attendanceStatus: status,
+      evaluationStatus: null,
+    });
+
+    // Dispatch Redux action for API call
+    dispatch(
+      updateAttendanceStatusAction({
+        attendanceId: attendance.attendanceId,
+        studentId: attendance.studentId,
+        attendanceStatus: status,
+        checkInTime: new Date().toISOString(),
+      }),
+    )
+      .unwrap()
+      .catch((error) => {
+        // Rollback to previous state on error
+        onUpdate(attendance.enrollmentId, {
+          attendanceStatus: previousStatus,
+          evaluationStatus: previousEvaluation,
+        });
+        console.error("Failed to update attendance status:", error);
+      });
   };
 
-  const handleEvaluationChange = (evaluation: "good" | "average" | "weak") => {
-    onUpdate(student.id, { evaluation });
+  const handleEvaluationChange = (evaluation: EvaluationStatus) => {
+    // Save previous state for rollback
+    const previousEvaluation = attendance.evaluationStatus;
+
+    // Update local state for immediate UI feedback
+    onUpdate(attendance.enrollmentId, { evaluationStatus: evaluation });
+
+    // Dispatch Redux action for API call
+    dispatch(
+      updateAttendanceEvaluationAction({
+        attendanceId: attendance.attendanceId,
+        studentId: attendance.studentId,
+        evaluationStatus: evaluation,
+      }),
+    )
+      .unwrap()
+      .catch((error) => {
+        // Rollback to previous state on error
+        onUpdate(attendance.enrollmentId, {
+          evaluationStatus: previousEvaluation,
+        });
+        console.error("Failed to update evaluation status:", error);
+      });
   };
 
   const handleNoteSave = () => {
-    onUpdate(student.id, { note: tempNote });
-    setNoteDialogOpen(false);
+    // Save previous note for rollback
+    const previousNote = attendance.note;
+
+    // Update local state for immediate UI feedback
+    onUpdate(attendance.enrollmentId, { note: tempNote });
+
+    // Dispatch Redux action for API call
+    dispatch(
+      updateAttendanceEvaluationAction({
+        attendanceId: attendance.attendanceId,
+        studentId: attendance.studentId,
+        note: tempNote,
+      }),
+    )
+      .unwrap()
+      .then(() => {
+        // Only close dialog on success
+        setNoteDialogOpen(false);
+      })
+      .catch((error) => {
+        // Rollback to previous note on error
+        onUpdate(attendance.enrollmentId, { note: previousNote });
+        setTempNote(previousNote || "");
+        console.error("Failed to update note:", error);
+        // Keep dialog open so user can try again
+      });
   };
 
   const getInitials = (name: string) => {
@@ -44,14 +132,16 @@ export function StudentAttendanceRow({
     <>
       <View style={styles.row}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{getInitials(student.name)}</Text>
+          <Text style={styles.avatarText}>
+            {getInitials(attendance.studentName)}
+          </Text>
         </View>
 
         <View style={styles.nameContainer}>
-          <Text style={styles.name}>{student.name}</Text>
-          {student.note && (
+          <Text style={styles.name}>{attendance.studentName}</Text>
+          {attendance.note && (
             <Text style={styles.note} numberOfLines={1}>
-              {student.note}
+              {attendance.note}
             </Text>
           )}
         </View>
@@ -62,45 +152,59 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                student.attendance === "present"
+                attendance.attendanceStatus === AttendanceStatus.PRESENT
                   ? styles.buttonPresentActive
                   : styles.buttonPresentInactive,
               ]}
-              onPress={() => handleAttendanceChange("present")}
+              onPress={() => handleAttendanceChange(AttendanceStatus.PRESENT)}
               activeOpacity={0.7}
             >
               <CheckCircle2
-                color={student.attendance === "present" ? "white" : "#16A34A"}
+                color={
+                  attendance.attendanceStatus === AttendanceStatus.PRESENT
+                    ? "white"
+                    : "#16A34A"
+                }
                 size={16}
               />
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.button,
-                student.attendance === "late"
+                attendance.attendanceStatus === AttendanceStatus.LATE
                   ? styles.buttonLateActive
                   : styles.buttonLateInactive,
               ]}
-              onPress={() => handleAttendanceChange("late")}
+              onPress={() => handleAttendanceChange(AttendanceStatus.LATE)}
               activeOpacity={0.7}
             >
               <Clock
-                color={student.attendance === "late" ? "white" : "#EAB308"}
+                color={
+                  attendance.attendanceStatus === AttendanceStatus.LATE
+                    ? "white"
+                    : "#EAB308"
+                }
                 size={16}
               />
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.button,
-                student.attendance === "absent"
+                attendance.attendanceStatus === AttendanceStatus.ABSENT ||
+                attendance.attendanceStatus === AttendanceStatus.EXCUSED
                   ? styles.buttonAbsentActive
                   : styles.buttonAbsentInactive,
               ]}
-              onPress={() => handleAttendanceChange("absent")}
+              onPress={() => handleAttendanceChange(AttendanceStatus.ABSENT)}
               activeOpacity={0.7}
             >
               <XCircle
-                color={student.attendance === "absent" ? "white" : "#DC2626"}
+                color={
+                  attendance.attendanceStatus === AttendanceStatus.ABSENT ||
+                  attendance.attendanceStatus === AttendanceStatus.EXCUSED
+                    ? "white"
+                    : "#DC2626"
+                }
                 size={16}
               />
             </TouchableOpacity>
@@ -111,19 +215,27 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                student.evaluation === "good"
-                  ? styles.buttonGoodActive
-                  : styles.buttonGoodInactive,
+                isEvaluationDisabled
+                  ? styles.buttonDisabled
+                  : attendance.evaluationStatus === EvaluationStatus.GOOD
+                    ? styles.buttonGoodActive
+                    : styles.buttonGoodInactive,
               ]}
-              onPress={() => handleEvaluationChange("good")}
-              activeOpacity={0.7}
+              onPress={() =>
+                !isEvaluationDisabled &&
+                handleEvaluationChange(EvaluationStatus.GOOD)
+              }
+              activeOpacity={isEvaluationDisabled ? 1 : 0.7}
+              disabled={isEvaluationDisabled}
             >
               <Text
                 style={[
                   styles.evaluationText,
-                  student.evaluation === "good"
-                    ? styles.evaluationTextActive
-                    : styles.evaluationTextGood,
+                  isEvaluationDisabled
+                    ? styles.evaluationTextDisabled
+                    : attendance.evaluationStatus === EvaluationStatus.GOOD
+                      ? styles.evaluationTextActive
+                      : styles.evaluationTextGood,
                 ]}
               >
                 T
@@ -132,19 +244,27 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                student.evaluation === "average"
-                  ? styles.buttonAverageActive
-                  : styles.buttonAverageInactive,
+                isEvaluationDisabled
+                  ? styles.buttonDisabled
+                  : attendance.evaluationStatus === EvaluationStatus.AVERAGE
+                    ? styles.buttonAverageActive
+                    : styles.buttonAverageInactive,
               ]}
-              onPress={() => handleEvaluationChange("average")}
-              activeOpacity={0.7}
+              onPress={() =>
+                !isEvaluationDisabled &&
+                handleEvaluationChange(EvaluationStatus.AVERAGE)
+              }
+              activeOpacity={isEvaluationDisabled ? 1 : 0.7}
+              disabled={isEvaluationDisabled}
             >
               <Text
                 style={[
                   styles.evaluationText,
-                  student.evaluation === "average"
-                    ? styles.evaluationTextActive
-                    : styles.evaluationTextAverage,
+                  isEvaluationDisabled
+                    ? styles.evaluationTextDisabled
+                    : attendance.evaluationStatus === EvaluationStatus.AVERAGE
+                      ? styles.evaluationTextActive
+                      : styles.evaluationTextAverage,
                 ]}
               >
                 TB
@@ -153,19 +273,27 @@ export function StudentAttendanceRow({
             <TouchableOpacity
               style={[
                 styles.button,
-                student.evaluation === "weak"
-                  ? styles.buttonWeakActive
-                  : styles.buttonWeakInactive,
+                isEvaluationDisabled
+                  ? styles.buttonDisabled
+                  : attendance.evaluationStatus === EvaluationStatus.WEAK
+                    ? styles.buttonWeakActive
+                    : styles.buttonWeakInactive,
               ]}
-              onPress={() => handleEvaluationChange("weak")}
-              activeOpacity={0.7}
+              onPress={() =>
+                !isEvaluationDisabled &&
+                handleEvaluationChange(EvaluationStatus.WEAK)
+              }
+              activeOpacity={isEvaluationDisabled ? 1 : 0.7}
+              disabled={isEvaluationDisabled}
             >
               <Text
                 style={[
                   styles.evaluationText,
-                  student.evaluation === "weak"
-                    ? styles.evaluationTextActive
-                    : styles.evaluationTextWeak,
+                  isEvaluationDisabled
+                    ? styles.evaluationTextDisabled
+                    : attendance.evaluationStatus === EvaluationStatus.WEAK
+                      ? styles.evaluationTextActive
+                      : styles.evaluationTextWeak,
                 ]}
               >
                 Y
@@ -178,13 +306,13 @@ export function StudentAttendanceRow({
             style={[
               styles.button,
               styles.noteButton,
-              student.note ? styles.noteButtonActive : null,
+              attendance.note ? styles.noteButtonActive : null,
             ]}
             onPress={() => setNoteDialogOpen(true)}
             activeOpacity={0.7}
           >
             <StickyNote
-              color={student.note ? "#2563EB" : "#6B7280"}
+              color={attendance.note ? "#2563EB" : "#6B7280"}
               size={16}
             />
           </TouchableOpacity>
@@ -200,7 +328,9 @@ export function StudentAttendanceRow({
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Ghi chú - {student.name}</Text>
+            <Text style={styles.modalTitle}>
+              Ghi chú - {attendance.studentName}
+            </Text>
 
             <TextInput
               style={styles.textInput}
@@ -223,7 +353,7 @@ export function StudentAttendanceRow({
               <TouchableOpacity
                 style={[styles.modalButton, styles.cancelButton]}
                 onPress={() => {
-                  setTempNote(student.note);
+                  setTempNote(attendance.note || "");
                   setNoteDialogOpen(false);
                 }}
                 activeOpacity={0.8}
@@ -356,6 +486,14 @@ const styles = StyleSheet.create({
   },
   evaluationTextWeak: {
     color: "#DC2626",
+  },
+  buttonDisabled: {
+    backgroundColor: "#F3F4F6",
+    borderColor: "#D1D5DB",
+    opacity: 0.6,
+  },
+  evaluationTextDisabled: {
+    color: "#9CA3AF",
   },
   noteButton: {
     marginLeft: 8,

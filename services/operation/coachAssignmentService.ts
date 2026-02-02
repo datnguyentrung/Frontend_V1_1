@@ -1,17 +1,10 @@
+import { ApiResponse } from "@/types/ApiType";
 import {
   CreateRequest,
   Response,
   UpdateRequest,
 } from "@/types/Operation/CoachAssignmentType";
 import axiosClient from "../axiosClient";
-
-// API Response Wrapper Type
-interface ApiResponse<T> {
-  data: T;
-  error: string | null;
-  message: string;
-  statusCode: number;
-}
 
 export const coachAssignmentService = {
   /**

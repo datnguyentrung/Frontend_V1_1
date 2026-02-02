@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Button,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,6 +31,7 @@ interface DashboardProps {
 export function Dashboard({ onClassClick }: DashboardProps) {
   const [selectedBranch, setSelectedBranch] = useState("Tất cả");
   const [selectedShift, setSelectedShift] = useState("Tất cả");
+  const [refreshing, setRefreshing] = useState(false);
 
   const dispatch = useDispatch<AppDispatch>();
 
@@ -43,6 +45,15 @@ export function Dashboard({ onClassClick }: DashboardProps) {
     if (userId) {
       dispatch(fetchCoachAssignments(userId));
     }
+  };
+
+  // Handle pull to refresh
+  const onRefresh = async () => {
+    setRefreshing(true);
+    if (userId) {
+      await dispatch(fetchCoachAssignments(userId));
+    }
+    setRefreshing(false);
   };
 
   useEffect(() => {
@@ -110,7 +121,17 @@ export function Dashboard({ onClassClick }: DashboardProps) {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={["#DC2626"]}
+          tintColor="#DC2626"
+        />
+      }
+    >
       <View style={styles.maxWidth}>
         {/* Header */}
         <View style={styles.header}>

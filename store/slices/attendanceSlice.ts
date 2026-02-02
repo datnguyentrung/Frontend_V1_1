@@ -1,3 +1,10 @@
+import { AttendanceStatus } from "@/enums/CoreEnums";
+import { EvaluationStatus } from "@/enums/OperationEnums";
+import { studentAttendanceService } from "@/services/operation/studentAttendanceService";
+import {
+  UpdateEvaluationRequest,
+  UpdateStatusRequest,
+} from "@/types/Operation/StudentAttendanceType";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 // Define types
@@ -148,6 +155,82 @@ export const completeAttendanceSession = createAsyncThunk(
   },
 );
 
+export const updateAttendanceStatusAction = createAsyncThunk(
+  "attendance/updateAttendanceStatus",
+  async (
+    {
+      attendanceId,
+      studentId,
+      attendanceStatus,
+      checkInTime,
+    }: {
+      attendanceId?: string;
+      studentId: string;
+      attendanceStatus: AttendanceStatus;
+      checkInTime?: string | Date;
+    },
+    { rejectWithValue },
+  ) => {
+    try {
+      if (attendanceId) {
+        const request: UpdateStatusRequest = {
+          attendanceStatus,
+          checkInTime: typeof checkInTime === "string"
+            ? checkInTime
+            : checkInTime
+            ? checkInTime.toISOString()
+            : null,
+        };
+        await studentAttendanceService.updateAttendanceStatus(
+          attendanceId,
+          request,
+        );
+      }
+      return { studentId, attendanceStatus };
+    } catch (error: any) {
+      return rejectWithValue(
+        error.message || "Failed to update attendance status",
+      );
+    }
+  },
+);
+
+export const updateAttendanceEvaluationAction = createAsyncThunk(
+  "attendance/updateAttendanceEvaluation",
+  async (
+    {
+      attendanceId,
+      studentId,
+      evaluationStatus,
+      note,
+    }: {
+      attendanceId?: string;
+      studentId: string;
+      evaluationStatus?: EvaluationStatus | null;
+      note?: string | null;
+    },
+    { rejectWithValue },
+  ) => {
+    try {
+      if (attendanceId) {
+        const request: UpdateEvaluationRequest = {
+          evaluationStatus,
+          note,
+        };
+        await studentAttendanceService.updateAttendanceEvaluation(
+          attendanceId,
+          request,
+        );
+      }
+      return { studentId, evaluationStatus, note };
+    } catch (error: any) {
+      return rejectWithValue(
+        error.message || "Failed to update attendance evaluation",
+      );
+    }
+  },
+);
+
 // Create slice
 const attendanceSlice = createSlice({
   name: "attendance",
@@ -293,6 +376,30 @@ const attendanceSlice = createSlice({
       })
       .addCase(completeAttendanceSession.rejected, (state, action) => {
         state.isLoading = false;
+        state.error = action.payload as string;
+      });
+
+    // Update attendance status action
+    builder
+      .addCase(updateAttendanceStatusAction.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(updateAttendanceStatusAction.fulfilled, (state, action) => {
+        state.error = null;
+      })
+      .addCase(updateAttendanceStatusAction.rejected, (state, action) => {
+        state.error = action.payload as string;
+      });
+
+    // Update attendance evaluation action
+    builder
+      .addCase(updateAttendanceEvaluationAction.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(updateAttendanceEvaluationAction.fulfilled, (state, action) => {
+        state.error = null;
+      })
+      .addCase(updateAttendanceEvaluationAction.rejected, (state, action) => {
         state.error = action.payload as string;
       });
   },

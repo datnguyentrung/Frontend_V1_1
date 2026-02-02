@@ -1,17 +1,21 @@
 import { ClassCard } from "@/components/feature/ClassCard";
-// import { scheduleData } from "@/data/mockData";
+import { selectUser } from "@/store/slices/authSlice";
 import {
+  fetchCoachAssignments,
   selectCoachAssignmentError,
   selectCoachAssignmentLoading,
   selectCoachAssignments,
 } from "@/store/slices/coachAssignmentSlice";
 import {
+  AlertCircle,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
+  RefreshCw,
 } from "lucide-react-native";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,6 +33,7 @@ export function ScheduleView({ onClassClick }: ScheduleViewProps) {
   const [currentWeek, setCurrentWeek] = useState(0);
 
   const dispatch = useDispatch<AppDispatch>();
+  const userId = useSelector(selectUser)?.userId;
   const coachAssignments = useSelector(selectCoachAssignments);
   const isLoading = useSelector(selectCoachAssignmentLoading);
   const error = useSelector(selectCoachAssignmentError);
@@ -46,6 +51,12 @@ export function ScheduleView({ onClassClick }: ScheduleViewProps) {
       (assignment) => assignment.classSchedule.scheduleId.charAt(2) === day,
     ),
   }));
+
+  const handleRetry = () => {
+    if (userId) {
+      dispatch(fetchCoachAssignments(userId));
+    }
+  };
 
   return (
     <ScrollView
@@ -89,52 +100,90 @@ export function ScheduleView({ onClassClick }: ScheduleViewProps) {
           </View>
         </View>
 
-        {/* Schedule by Day */}
-        <View style={styles.scheduleList}>
-          {groupedByDay
-            .sort((a, b) => a.day.localeCompare(b.day))
-            .map(({ day, classes }) => (
-              <View key={day} style={styles.daySection}>
-                <View style={styles.dayHeader}>
-                  <Text style={styles.dayTitle}>Thứ {day}</Text>
-                  <View
-                    style={[
-                      styles.badge,
-                      classes.length > 0 && styles.badgeActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.badgeText,
-                        classes.length > 0 && styles.badgeTextActive,
-                      ]}
-                    >
-                      {classes.length} lớp
-                    </Text>
-                  </View>
-                </View>
+        {/* Loading State */}
+        {isLoading && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#DC2626" />
+            <Text style={styles.loadingText}>Đang tải lịch dạy...</Text>
+          </View>
+        )}
 
-                {classes.length === 0 ? (
-                  <View style={styles.emptyState}>
-                    <Text style={styles.emptyText}>Không có lớp</Text>
-                  </View>
-                ) : (
-                  <View style={styles.classList}>
-                    {classes.map((assignment) => (
-                      <ClassCard
-                        key={assignment.assignmentId}
-                        schedule={assignment}
-                        onClick={() =>
-                          onClassClick(assignment.classSchedule.scheduleId)
-                        }
-                        showStats={false}
-                      />
-                    ))}
-                  </View>
-                )}
+        {/* Error State */}
+        {!isLoading && error && (
+          <View style={styles.errorContainer}>
+            <View style={styles.errorContent}>
+              <AlertCircle size={48} color="#DC2626" />
+              <Text style={styles.errorTitle}>Không thể tải lịch dạy</Text>
+              <Text style={styles.errorMessage}>{error}</Text>
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={handleRetry}
+              >
+                <RefreshCw size={16} color="#FFFFFF" />
+                <Text style={styles.retryButtonText}>Thử lại</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Schedule by Day */}
+        {!isLoading && !error && (
+          <View style={styles.scheduleList}>
+            {groupedByDay.length === 0 ? (
+              <View style={styles.emptySchedule}>
+                <CalendarIcon size={48} color="#9CA3AF" />
+                <Text style={styles.emptyScheduleTitle}>Chưa có lịch dạy</Text>
+                <Text style={styles.emptyScheduleText}>
+                  Bạn chưa được phân công lớp nào trong tuần này
+                </Text>
               </View>
-            ))}
-        </View>
+            ) : (
+              groupedByDay
+                .sort((a, b) => a.day.localeCompare(b.day))
+                .map(({ day, classes }) => (
+                  <View key={day} style={styles.daySection}>
+                    <View style={styles.dayHeader}>
+                      <Text style={styles.dayTitle}>Thứ {day}</Text>
+                      <View
+                        style={[
+                          styles.badge,
+                          classes.length > 0 && styles.badgeActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.badgeText,
+                            classes.length > 0 && styles.badgeTextActive,
+                          ]}
+                        >
+                          {classes.length} lớp
+                        </Text>
+                      </View>
+                    </View>
+
+                    {classes.length === 0 ? (
+                      <View style={styles.emptyState}>
+                        <Text style={styles.emptyText}>Không có lớp</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.classList}>
+                        {classes.map((assignment) => (
+                          <ClassCard
+                            key={assignment.assignmentId}
+                            schedule={assignment}
+                            onClick={() =>
+                              onClassClick(assignment.classSchedule.scheduleId)
+                            }
+                            showStats={false}
+                          />
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                ))
+            )}
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -243,5 +292,73 @@ const styles = StyleSheet.create({
   },
   classList: {
     gap: 8,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 80,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 14,
+    color: "#6B7280",
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+    paddingVertical: 80,
+  },
+  errorContent: {
+    alignItems: "center",
+    maxWidth: 320,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#111827",
+    marginTop: 16,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  errorMessage: {
+    fontSize: 14,
+    color: "#6B7280",
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  retryButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#DC2626",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    gap: 8,
+  },
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  emptySchedule: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 60,
+    paddingHorizontal: 24,
+  },
+  emptyScheduleTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#111827",
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptyScheduleText: {
+    fontSize: 14,
+    color: "#6B7280",
+    textAlign: "center",
   },
 });

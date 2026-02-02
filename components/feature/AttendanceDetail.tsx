@@ -1,10 +1,21 @@
 import { StudentAttendanceRow } from "@/components/feature/StudentAttendanceRow";
-import { Student, getStudentsByClassId } from "@/data/mockData";
+// import { Student, getStudentsByClassId } from "@/data/mockData";
+import { studentAttendanceService } from "@/services/operation/studentAttendanceService";
+import { studentEnrollmentService } from "@/services/operation/studentEnrollmentService";
 import { selectCoachAssignments } from "@/store/slices/coachAssignmentSlice";
+import { Response as AttendanceResponse } from "@/types/Operation/StudentAttendanceType";
+import { SimpleResponse as EnrollmentResponse } from "@/types/Operation/StudentEnrollmentType";
 import ParallaxScrollView from "@components/parallax-scroll-view";
 import { ArrowLeft, CheckCircle2, Save, Users } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSelector } from "react-redux";
 
 interface AttendanceDetailProps {
@@ -29,11 +40,56 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
 
   // console.log("Found schedule:", schedule ? "YES" : "NO");
 
-  const [students, setStudents] = useState<Student[]>([]);
+  const [enrollments, setEnrollments] = useState<AttendanceResponse[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchClassStudents = async () => {
+    const classStudents: EnrollmentResponse[] =
+      await studentEnrollmentService.getEnrollmentsByClassId(classId);
+    const attendanceRecords: AttendanceResponse[] =
+      await studentAttendanceService.filterAttendanceRecords(
+        classId,
+        new Date().toISOString().split("T")[0],
+      );
+
+    // Merge classStudents into attendanceRecords to create mergedEnrollments
+    const mergedEnrollments: AttendanceResponse[] = [
+      ...attendanceRecords,
+      ...classStudents
+        .filter(
+          (enrollment) =>
+            !attendanceRecords.some(
+              (record) => record.enrollmentId === enrollment.enrollmentId,
+            ),
+        )
+        .map((enrollment) => ({
+          attendanceId: undefined as any,
+          enrollmentId: enrollment.enrollmentId,
+          studentId: enrollment.studentSummary.userId,
+          studentName: enrollment.studentSummary.fullName,
+          classScheduleId: classId,
+          sessionDate: new Date().toISOString().split("T")[0],
+          attendanceStatus: undefined as any,
+          checkInTime: null,
+          recordedByCoachName: null,
+          evaluationStatus: null,
+          note: null,
+          evaluatedByCoachName: null,
+          updatedAt: undefined as any,
+        })),
+    ];
+
+    setEnrollments(mergedEnrollments);
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchClassStudents();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
-    const classStudents = getStudentsByClassId(classId);
-    setStudents(classStudents);
+    fetchClassStudents();
   }, [classId]);
 
   if (!schedule) {
@@ -45,21 +101,23 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
     );
   }
 
-  const handleStudentUpdate = (
-    studentId: string,
-    updates: Partial<Student>,
+  const handleEnrollmentUpdate = (
+    enrollmentId: string,
+    updates: Partial<EnrollmentResponse>,
   ) => {
-    setStudents((prev) =>
-      prev.map((student) =>
-        student.id === studentId ? { ...student, ...updates } : student,
+    setEnrollments((prev) =>
+      prev.map((enrollment) =>
+        enrollment.enrollmentId === enrollmentId
+          ? { ...enrollment, ...updates }
+          : enrollment,
       ),
     );
   };
 
   const handleMarkAllPresent = () => {
-    setStudents((prev) =>
-      prev.map((student) => ({
-        ...student,
+    setEnrollments((prev) =>
+      prev.map((enrollment) => ({
+        ...enrollment,
         attendance: "present",
       })),
     );
@@ -76,13 +134,17 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
     );
   };
 
-  const attendedCount = students.filter(
-    (s) => s.attendance === "present",
+  const attendedCount = enrollments.filter(
+    (s) => s.attendanceStatus === "X" || s.attendanceStatus === "B",
   ).length;
-  const lateCount = students.filter((s) => s.attendance === "late").length;
-  const absentCount = students.filter((s) => s.attendance === "absent").length;
-  const pendingCount = students.filter(
-    (s) => s.attendance === "pending",
+  const lateCount = enrollments.filter(
+    (s) => s.attendanceStatus === "M",
+  ).length;
+  const absentCount = enrollments.filter(
+    (s) => s.attendanceStatus === "V" || s.attendanceStatus === "P",
+  ).length;
+  const pendingCount = enrollments.filter(
+    (s) => s.attendanceStatus === null || s.attendanceStatus === undefined,
   ).length;
 
   const renderHeader = () => (
@@ -128,7 +190,7 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
             </View>
             <View style={[styles.statItem, { opacity: 0.6 }]}>
               <Users color="white" size={12} />
-              <Text style={styles.statText}>{students.length}</Text>
+              <Text style={styles.statText}>{enrollments.length}</Text>
             </View>
           </View>
         </View>
@@ -156,17 +218,27 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
     </View>
   );
 
+  // console.log("Rendering AttendanceDetail with enrollments:", enrollments);
+
   return (
     <View style={styles.container}>
       {/* Header */}
       <ParallaxScrollView
         headerBackgroundColor={{ light: "#DC2626", dark: "#B91C1C" }}
         headerImage={renderHeader()}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#DC2626"]}
+            tintColor="#DC2626"
+          />
+        }
       >
         {/* Student List */}
         <View style={styles.studentListContainer}>
           <View style={styles.studentListContent}>
-            {students.length === 0 ? (
+            {enrollments.length === 0 ? (
               <View style={styles.emptyState}>
                 <Users color="#D1D5DB" size={64} />
                 <Text style={styles.emptyText}>Chưa có học viên trong lớp</Text>
@@ -179,16 +251,16 @@ export function AttendanceDetail({ classId, onBack }: AttendanceDetailProps) {
                       Danh sách học viên
                     </Text>
                     <Text style={styles.studentListHeaderCount}>
-                      {students.length - pendingCount}/{students.length}
+                      {enrollments.length - pendingCount}/{enrollments.length}
                     </Text>
                   </View>
                 </View>
 
-                {students.map((student) => (
+                {enrollments.map((enrollment) => (
                   <StudentAttendanceRow
-                    key={student.id}
-                    student={student}
-                    onUpdate={handleStudentUpdate}
+                    key={enrollment.studentId}
+                    attendance={enrollment}
+                    onUpdate={handleEnrollmentUpdate}
                   />
                 ))}
               </View>

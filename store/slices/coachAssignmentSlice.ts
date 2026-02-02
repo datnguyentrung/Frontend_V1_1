@@ -231,15 +231,15 @@ export const {
 
 // Export selectors
 export const selectCoachAssignments = (state: RootState) =>
-  state.coachAssignment.assignments;
+  state.coachAssignment?.assignments ?? [];
 export const selectCurrentAssignment = (state: RootState) =>
-  state.coachAssignment.currentAssignment;
+  state.coachAssignment?.currentAssignment ?? null;
 export const selectCoachAssignmentLoading = (state: RootState) =>
-  state.coachAssignment.isLoading;
+  state.coachAssignment?.isLoading ?? false;
 export const selectCoachAssignmentError = (state: RootState) =>
-  state.coachAssignment.error;
+  state.coachAssignment?.error ?? null;
 export const selectCoachAssignmentSuccessMessage = (state: RootState) =>
-  state.coachAssignment.successMessage;
+  state.coachAssignment?.successMessage ?? null;
 
 // Export reducer
 export default coachAssignmentSlice.reducer;
