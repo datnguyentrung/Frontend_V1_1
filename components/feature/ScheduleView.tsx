@@ -1,4 +1,5 @@
 import { ClassCard } from "@/components/feature/ClassCard";
+import { Toast } from "@/components/ui/toast";
 import { selectUser } from "@/store/slices/authSlice";
 import {
   fetchCoachAssignments,
@@ -31,12 +32,26 @@ interface ScheduleViewProps {
 
 export function ScheduleView({ onClassClick }: ScheduleViewProps) {
   const [currentWeek, setCurrentWeek] = useState(0);
+  const [toast, setToast] = useState({
+    visible: false,
+    message: "",
+    type: "warning" as const,
+  });
 
   const dispatch = useDispatch<AppDispatch>();
   const userId = useSelector(selectUser)?.userId;
   const coachAssignments = useSelector(selectCoachAssignments);
   const isLoading = useSelector(selectCoachAssignmentLoading);
   const error = useSelector(selectCoachAssignmentError);
+
+  // Lấy ngày hiện tại (thứ mấy: 1=Chủ nhật, 2=Thứ 2, ..., 7=Thứ 7)
+  const getCurrentDay = () => {
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0=CN, 1=T2, 2=T3, ..., 6=T7
+    return dayOfWeek === 0 ? "1" : String(dayOfWeek + 1);
+  };
+
+  const currentDay = getCurrentDay();
 
   const weekdays = [
     ...new Set(
@@ -58,134 +73,163 @@ export function ScheduleView({ onClassClick }: ScheduleViewProps) {
     }
   };
 
+  const handleClassClick = (classId: string, day: string) => {
+    if (day !== currentDay) {
+      setToast({
+        visible: true,
+        message: "Ngoài thời gian điểm danh",
+        type: "warning",
+      });
+      return;
+    }
+    onClassClick(classId);
+  };
+
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.contentContainer}
-    >
-      <View style={styles.maxWidth}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerContent}>
-            <View style={styles.headerTop}>
-              <Text style={styles.title}>Lịch dạy</Text>
-              <CalendarIcon size={24} color="#DC2626" />
-            </View>
-
-            {/* Week Selector */}
-            <View style={styles.weekSelector}>
-              <TouchableOpacity
-                style={styles.weekButton}
-                onPress={() => setCurrentWeek(currentWeek - 1)}
-              >
-                <ChevronLeft size={20} color="#374151" />
-              </TouchableOpacity>
-
-              <View style={styles.weekInfo}>
-                <Text style={styles.weekText}>
-                  {currentWeek === 0
-                    ? "Tuần này"
-                    : `Tuần ${currentWeek > 0 ? "+" : ""}${currentWeek}`}
-                </Text>
-                <Text style={styles.weekDateText}>19 - 25 Tháng 1, 2026</Text>
+    <>
+      <Toast
+        visible={toast.visible}
+        message={toast.message}
+        type={toast.type}
+        onHide={() => setToast({ ...toast, visible: false })}
+      />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.contentContainer}
+      >
+        <View style={styles.maxWidth}>
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerContent}>
+              <View style={styles.headerTop}>
+                <Text style={styles.title}>Lịch dạy</Text>
+                <CalendarIcon size={24} color="#DC2626" />
               </View>
 
-              <TouchableOpacity
-                style={styles.weekButton}
-                onPress={() => setCurrentWeek(currentWeek + 1)}
-              >
-                <ChevronRight size={20} color="#374151" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
+              {/* Week Selector */}
+              <View style={styles.weekSelector}>
+                <TouchableOpacity
+                  style={styles.weekButton}
+                  onPress={() => setCurrentWeek(currentWeek - 1)}
+                >
+                  <ChevronLeft size={20} color="#374151" />
+                </TouchableOpacity>
 
-        {/* Loading State */}
-        {isLoading && (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#DC2626" />
-            <Text style={styles.loadingText}>Đang tải lịch dạy...</Text>
-          </View>
-        )}
+                <View style={styles.weekInfo}>
+                  <Text style={styles.weekText}>
+                    {currentWeek === 0
+                      ? "Tuần này"
+                      : `Tuần ${currentWeek > 0 ? "+" : ""}${currentWeek}`}
+                  </Text>
+                  <Text style={styles.weekDateText}>19 - 25 Tháng 1, 2026</Text>
+                </View>
 
-        {/* Error State */}
-        {!isLoading && error && (
-          <View style={styles.errorContainer}>
-            <View style={styles.errorContent}>
-              <AlertCircle size={48} color="#DC2626" />
-              <Text style={styles.errorTitle}>Không thể tải lịch dạy</Text>
-              <Text style={styles.errorMessage}>{error}</Text>
-              <TouchableOpacity
-                style={styles.retryButton}
-                onPress={handleRetry}
-              >
-                <RefreshCw size={16} color="#FFFFFF" />
-                <Text style={styles.retryButtonText}>Thử lại</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Schedule by Day */}
-        {!isLoading && !error && (
-          <View style={styles.scheduleList}>
-            {groupedByDay.length === 0 ? (
-              <View style={styles.emptySchedule}>
-                <CalendarIcon size={48} color="#9CA3AF" />
-                <Text style={styles.emptyScheduleTitle}>Chưa có lịch dạy</Text>
-                <Text style={styles.emptyScheduleText}>
-                  Bạn chưa được phân công lớp nào trong tuần này
-                </Text>
+                <TouchableOpacity
+                  style={styles.weekButton}
+                  onPress={() => setCurrentWeek(currentWeek + 1)}
+                >
+                  <ChevronRight size={20} color="#374151" />
+                </TouchableOpacity>
               </View>
-            ) : (
-              groupedByDay
-                .sort((a, b) => a.day.localeCompare(b.day))
-                .map(({ day, classes }) => (
-                  <View key={day} style={styles.daySection}>
-                    <View style={styles.dayHeader}>
-                      <Text style={styles.dayTitle}>Thứ {day}</Text>
-                      <View
-                        style={[
-                          styles.badge,
-                          classes.length > 0 && styles.badgeActive,
-                        ]}
-                      >
-                        <Text
+            </View>
+          </View>
+
+          {/* Loading State */}
+          {isLoading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#DC2626" />
+              <Text style={styles.loadingText}>Đang tải lịch dạy...</Text>
+            </View>
+          )}
+
+          {/* Error State */}
+          {!isLoading && error && (
+            <View style={styles.errorContainer}>
+              <View style={styles.errorContent}>
+                <AlertCircle size={48} color="#DC2626" />
+                <Text style={styles.errorTitle}>Không thể tải lịch dạy</Text>
+                <Text style={styles.errorMessage}>{error}</Text>
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  onPress={handleRetry}
+                >
+                  <RefreshCw size={16} color="#FFFFFF" />
+                  <Text style={styles.retryButtonText}>Thử lại</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* Schedule by Day */}
+          {!isLoading && !error && (
+            <View style={styles.scheduleList}>
+              {groupedByDay.length === 0 ? (
+                <View style={styles.emptySchedule}>
+                  <CalendarIcon size={48} color="#9CA3AF" />
+                  <Text style={styles.emptyScheduleTitle}>
+                    Chưa có lịch dạy
+                  </Text>
+                  <Text style={styles.emptyScheduleText}>
+                    Bạn chưa được phân công lớp nào trong tuần này
+                  </Text>
+                </View>
+              ) : (
+                groupedByDay
+                  .sort((a, b) => a.day.localeCompare(b.day))
+                  .map(({ day, classes }) => (
+                    <View key={day} style={styles.daySection}>
+                      <View style={styles.dayHeader}>
+                        <Text style={styles.dayTitle}>Thứ {day}</Text>
+                        <View
                           style={[
-                            styles.badgeText,
-                            classes.length > 0 && styles.badgeTextActive,
+                            styles.badge,
+                            classes.length > 0 && styles.badgeActive,
                           ]}
                         >
-                          {classes.length} lớp
-                        </Text>
+                          <Text
+                            style={[
+                              styles.badgeText,
+                              classes.length > 0 && styles.badgeTextActive,
+                            ]}
+                          >
+                            {classes.length} lớp
+                          </Text>
+                        </View>
                       </View>
-                    </View>
 
-                    {classes.length === 0 ? (
-                      <View style={styles.emptyState}>
-                        <Text style={styles.emptyText}>Không có lớp</Text>
-                      </View>
-                    ) : (
-                      <View style={styles.classList}>
-                        {classes.map((assignment) => (
-                          <ClassCard
-                            key={assignment.assignmentId}
-                            schedule={assignment}
-                            onClick={() =>
-                              onClassClick(assignment.classSchedule.scheduleId)
-                            }
-                            showStats={false}
-                          />
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                ))
-            )}
-          </View>
-        )}
-      </View>
-    </ScrollView>
+                      {classes.length === 0 ? (
+                        <View style={styles.emptyState}>
+                          <Text style={styles.emptyText}>Không có lớp</Text>
+                        </View>
+                      ) : (
+                        <View style={styles.classList}>
+                          {classes.map((assignment) => (
+                            <View
+                              key={assignment.assignmentId}
+                              style={day !== currentDay && styles.disabledCard}
+                            >
+                              <ClassCard
+                                schedule={assignment}
+                                onClick={() =>
+                                  handleClassClick(
+                                    assignment.classSchedule.scheduleId,
+                                    day,
+                                  )
+                                }
+                                showStats={false}
+                              />
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  ))
+              )}
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </>
   );
 }
 
@@ -360,5 +404,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#6B7280",
     textAlign: "center",
+  },
+  disabledCard: {
+    opacity: 0.6,
+    backgroundColor: "#F3F4F6",
   },
 });
